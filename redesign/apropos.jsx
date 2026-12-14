@@ -64,7 +64,7 @@ function AProposPage() {
           Le site est soutenu par <strong>Cinq Cibles</strong>, la première marque
           lifestyle pour les fans de biathlon. Bandeaux, stickers et bientôt des vêtements
           brodés, pour celles et ceux qui vivent le biathlon. Chaque achat contribue au
-          fonds 5 Cibles, destiné aux clubs, aux jeunes et aux athlètes en devenir.
+          fonds Cinq Cibles, destiné aux clubs, aux jeunes et aux athlètes en devenir.
         </p>
 
         <h2>Contribuer</h2>

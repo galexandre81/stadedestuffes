@@ -416,12 +416,11 @@ function Sponsor() {
         <p className="sponsor-deck">
           La première marque lifestyle pour les fans de biathlon. Bandeaux, stickers et bientôt
           des vêtements brodés, pour celles et ceux qui vivent le biathlon. Chaque achat contribue
-          au fonds 5 Cibles, destiné aux clubs, aux jeunes et aux athlètes en devenir.
+          au fonds Cinq Cibles, destiné aux clubs, aux jeunes et aux athlètes en devenir.
         </p>
         <div className="sponsor-pillars">
           <div className="sponsor-pillar"><span className="num">Brodé</span><span className="lbl">à 800 m du pas de tir du stade des Tuffes, Prémanon</span></div>
           <div className="sponsor-pillar"><span className="num">Créé</span><span className="lbl">aux Rousses, Jura</span></div>
-          <div className="sponsor-pillar"><span className="num">Sur commande</span><span className="lbl">slow fashion · zéro surstock</span></div>
         </div>
         <a className="sponsor-cta" href="https://www.cinqcibles.fr" target="_blank" rel="noopener">Découvrir la boutique →</a>
       </div>
