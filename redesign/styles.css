@@ -859,3 +859,55 @@ iframe { border: 0; }
   .modal-body { padding: 24px 18px 28px; }
   .modal-row { grid-template-columns: 1fr; gap: 4px; }
 }
+
+/* ── Bandeau « événement phare » (sous l'ouverture de l'accueil) ──────────
+   Bloc bleu nuit sur toute la largeur : c'est la seule surface sombre de la
+   page claire, donc le rendez-vous de la saison se voit avant le calendrier.
+   Les couleurs sont fixées ici (pas les variables du thème) : le texte reste
+   lisible sur ce fond dans les deux thèmes. */
+.phare { --phare-bg: #0D2B3E; --phare-text: #F5F9FF; --phare-text-2: #C7DDF0; --phare-line: rgba(199,221,240,0.24); --phare-cta: #C42019; background: var(--phare-bg); color: var(--phare-text); }
+[data-theme="dark"] .phare { --phare-bg: #14384F; }
+.phare-inner { max-width: 1280px; margin: 0 auto; padding: 72px 40px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 64px; align-items: center; }
+
+.phare-photo { position: relative; aspect-ratio: 4 / 3; border-radius: 4px; overflow: hidden; background: #1B5E8A; }
+.phare-photo img { width: 100%; height: 100%; object-fit: cover; }
+.phare-photo .phare-flag { position: absolute; left: 20px; top: 20px; color: #fff; background: var(--phare-cta); }
+.phare-photo figcaption { position: absolute; left: 0; right: 0; bottom: 0; padding: 48px 20px 14px; background: linear-gradient(180deg, transparent, rgba(13,43,62,0.82)); font-family: var(--sans); font-size: 13px; line-height: 1.4; color: var(--phare-text); }
+
+.phare-title { font-family: var(--display); font-weight: 400; font-size: clamp(44px, 5vw, 72px); line-height: 0.94; letter-spacing: 0; text-transform: uppercase; text-wrap: balance; overflow-wrap: anywhere; }
+.phare-when { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin-top: 20px; }
+.phare-date { font-family: var(--display); font-size: 34px; line-height: 1; letter-spacing: 0.01em; text-transform: uppercase; }
+.phare-count { font-family: var(--cond); font-size: 12px; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; padding: 5px 12px; border: 1px solid var(--phare-text-2); border-radius: 100px; color: var(--phare-text); }
+
+.phare-programme { list-style: none; margin-top: 32px; border-bottom: 1px solid var(--phare-line); }
+.phare-programme li { display: grid; grid-template-columns: 190px minmax(0, 1fr); gap: 16px; align-items: baseline; padding: 13px 0; border-top: 1px solid var(--phare-line); }
+.phare-programme .day { font-family: var(--cond); font-size: 12.5px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--phare-text-2); }
+.phare-programme .what { font-family: var(--cond); font-size: 19px; font-weight: 600; line-height: 1.25; }
+.phare-notes { margin-top: 28px; max-width: 56ch; font-size: 16px; line-height: 1.6; font-weight: 300; color: var(--phare-text-2); }
+
+.phare-facts { list-style: none; display: flex; flex-wrap: wrap; gap: 8px 22px; margin-top: 22px; font-family: var(--cond); font-size: 12.5px; font-weight: 500; letter-spacing: 0.1em; text-transform: uppercase; color: var(--phare-text-2); }
+.phare-facts li { display: flex; align-items: center; gap: 8px; }
+.phare-facts li::before { content: ''; width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
+
+.phare-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 12px 28px; margin-top: 36px; }
+.phare-cta { display: inline-flex; align-items: center; min-height: 48px; padding: 0 26px; font-family: var(--cond); font-size: 13px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: #fff; background: var(--phare-cta); border-radius: 100px; transition: background .15s; }
+.phare-cta:hover { background: #A61A14; }
+.phare-link { display: inline-flex; align-items: center; min-height: 44px; font-family: var(--cond); font-size: 12.5px; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--phare-text); text-decoration: underline; text-decoration-color: var(--phare-text-2); text-decoration-thickness: 1px; text-underline-offset: 6px; transition: text-decoration-color .15s; }
+.phare-link:hover { text-decoration-color: var(--phare-text); }
+.phare-cta:focus-visible, .phare-link:focus-visible { outline: 2px solid var(--phare-text); outline-offset: 3px; }
+.phare ::selection { background: var(--phare-text); color: var(--phare-bg); }
+
+@media (max-width: 960px) {
+  .phare-inner { grid-template-columns: minmax(0, 1fr); gap: 36px; padding: 56px 40px; }
+  .phare-photo { aspect-ratio: 16 / 10; }
+}
+@media (max-width: 640px) {
+  .phare-inner { gap: 28px; padding: 40px 20px 48px; }
+  .phare-title { font-size: clamp(38px, 11vw, 52px); }
+  .phare-date { font-size: 28px; }
+  .phare-programme { margin-top: 24px; }
+  .phare-programme li { grid-template-columns: minmax(0, 1fr); gap: 2px; padding: 12px 0; }
+  .phare-actions { gap: 8px 24px; margin-top: 28px; }
+  .phare-cta { width: 100%; justify-content: center; }
+  .phare-photo .phare-flag { left: 14px; top: 14px; }
+}

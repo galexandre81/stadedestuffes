@@ -63,6 +63,21 @@ window.STT_SEED_EVENTS = [
     public_access: true,
     has_catering: true,
     notes: "Étape inaugurale du Tour de Ski FIS en France, sur trois jours : sprint classique 1,3 km le 1er janvier, mass-start classique 20 km le 2, poursuite libre 15 km le 3 — femmes et hommes. Village partenaires, navettes et pack VIP.",
+    // Programme jour par jour, repris des notes ci-dessus : affiché dans le
+    // bandeau « événement phare » de l'accueil.
+    programme: [
+      { date: '2027-01-01', label: 'Sprint classique 1,3 km' },
+      { date: '2027-01-02', label: 'Mass-start classique 20 km' },
+      { date: '2027-01-03', label: 'Poursuite libre 15 km' },
+    ],
+    // Photo du bandeau et de la fiche : `src` sans suffixe, les fichiers
+    // `-800.jpg` et `-1600.jpg` existent dans photos/. La légende dit d'où
+    // vient l'image, pour ne pas la faire passer pour l'édition annoncée.
+    photo: {
+      src: 'photos/coupe-du-monde-2025-stade',
+      alt: "Le stade nordique des Tuffes sous un ciel bleu, l'arche d'arrivée devant le pas de tir, deux fondeuses skis à la main",
+      caption: 'Les Tuffes pendant la Coupe du monde de ski de fond, janvier 2025',
+    },
     source_name: 'World Cup Station des Rousses',
     source_url: 'https://www.worldcupstationdesrousses.fr/tour-de-ski-2027-les-rousses/',
   },

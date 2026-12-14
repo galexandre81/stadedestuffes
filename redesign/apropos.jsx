@@ -61,10 +61,10 @@ function AProposPage() {
 
         <h2>Cinq Cibles, partenaire de la saison</h2>
         <p>
-          Le site est soutenu par <strong>Cinq Cibles</strong>, marque française dédiée
-          aux fans de biathlon. Vêtements, accessoires et objets pensés pour celles et
-          ceux qui vivent ce sport intensément. Une partie des bénéfices finance
-          directement les athlètes français.
+          Le site est soutenu par <strong>Cinq Cibles</strong>, la première marque
+          lifestyle pour les fans de biathlon. Bandeaux, stickers et bientôt des vêtements
+          brodés, pour celles et ceux qui vivent le biathlon. Chaque achat contribue au
+          fonds 5 Cibles, destiné aux clubs, aux jeunes et aux athlètes en devenir.
         </p>
 
         <h2>Contribuer</h2>
@@ -80,8 +80,9 @@ function AProposPage() {
           propriété du <strong>Centre National de Ski Nordique et de Moyenne Montagne
           (CNSNMM)</strong>, antenne de l'École Nationale des Sports de Montagne (ENSM).
           Il accueille des compétitions de ski de fond, biathlon, combiné nordique et
-          saut à ski, et a notamment hébergé une étape de Coupe du Monde de biathlon en
-          janvier 2024.
+          saut à ski, et a notamment accueilli la Coupe du monde de ski de fond en
+          janvier 2025, ainsi que le biathlon, le saut à ski et le combiné nordique des
+          Jeux olympiques de la jeunesse en janvier 2020.
         </p>
       </article>
 

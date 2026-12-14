@@ -4,7 +4,10 @@
 const SUPABASE_URL = window.STT_CONFIG.SUPABASE_URL;
 const SUPABASE_ANON_KEY = window.STT_CONFIG.SUPABASE_ANON_KEY;
 
-window.STT_EVENTS = [];
+// Avant la réponse de Supabase, on affiche déjà les épreuves confirmées à la
+// main (events-seed.js est chargé avant ce fichier) : ni calendrier vide, ni
+// bandeau « événement phare » qui surgit après coup.
+window.STT_EVENTS = (window.STT_SEED_EVENTS || []).map(e => Object.assign({ confirmed: true }, e));
 window.STT_ARTICLES = [];
 window.STT_LOADING = true;
 window.STT_ERROR = null;
@@ -49,7 +52,7 @@ function sameEvent(a, b) {
 
 // Champs que le seed peut compléter sur une ligne Supabase incomplète
 // (typiquement quand la migration level/organizer/is_highlight n'est pas passée).
-const SEED_FILLABLE = ['level', 'organizer', 'is_highlight', 'date_tbd', 'notes', 'date_end', 'source_name', 'source_url'];
+const SEED_FILLABLE = ['level', 'organizer', 'is_highlight', 'date_tbd', 'notes', 'date_end', 'source_name', 'source_url', 'programme', 'photo'];
 
 // Ajoute les événements confirmés à la main (events-seed.js) que Supabase ne
 // renvoie pas encore — même titre ± 1 jour = doublon : on garde la ligne
@@ -60,9 +63,11 @@ function mergeSeed(events) {
   seed.forEach((s) => {
     const match = events.find(e => sameEvent(e, s));
     if (!match) {
+      s.confirmed = true;
       extra.push(s);
       return;
     }
+    match.confirmed = true;
     SEED_FILLABLE.forEach((field) => {
       if (match[field] === undefined || match[field] === null || match[field] === '') {
         match[field] = s[field];
@@ -71,6 +76,53 @@ function mergeSeed(events) {
   });
   if (!extra.length) return events;
   return events.concat(extra).sort((a, b) => (a.date_start < b.date_start ? -1 : 1));
+}
+
+// Suites de deux mots significatifs d'un titre (« tour ski », « coupe monde »).
+// Plus strict que jaccard() : sert à reconnaître la même épreuve sous deux
+// intitulés différents sans confondre deux épreuves du même week-end.
+function titleBigrams(title) {
+  const words = (title || '')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '')
+    .replace(/[^a-z0-9\s]/g, ' ')
+    .split(/\s+/)
+    .filter(w => w.length >= 3 && !['des', 'les', 'une', 'aux', 'sur', 'pour', 'par', 'dans'].includes(w));
+  const out = new Set();
+  for (let i = 0; i < words.length - 1; i += 1) out.add(`${words[i]} ${words[i + 1]}`);
+  return out;
+}
+
+// Une épreuve confirmée à la main absorbe la ligne scrapée qui la répète sous
+// un autre intitulé : même discipline, mêmes dates à un jour près, et au moins
+// deux mots qui se suivent en commun (« FIS Tour de Ski 2027 — Coupe du monde »
+// et « FIS Cross-Country Tour de Ski (Les Rousses) »). La source absorbée reste
+// citée dans la fiche, via additional_sources.
+function absorbDuplicates(events) {
+  const day = (s) => Date.parse(`${s}T12:00:00`);
+  const absorbed = new Set();
+  events.filter(e => e.confirmed).forEach((c) => {
+    const cBigrams = titleBigrams(c.title);
+    events.forEach((e) => {
+      if (e === c || e.confirmed || absorbed.has(e)) return;
+      if (e.sport !== c.sport) return;
+      if (Math.abs(day(e.date_start) - day(c.date_start)) > 86400000) return;
+      const endC = c.date_end || c.date_start;
+      const endE = e.date_end || e.date_start;
+      if (Math.abs(day(endE) - day(endC)) > 86400000) return;
+      let shared = false;
+      titleBigrams(e.title).forEach((b) => { if (cBigrams.has(b)) shared = true; });
+      if (!shared) return;
+      absorbed.add(e);
+      const known = [c.source_url].concat((c.additional_sources || []).map(x => x.source_url));
+      if (e.source_url && !known.includes(e.source_url)) {
+        c.additional_sources = (Array.isArray(c.additional_sources) ? c.additional_sources : [])
+          .concat([{ source_name: e.source_name, source_url: e.source_url }]);
+      }
+    });
+  });
+  return absorbed.size ? events.filter(e => !absorbed.has(e)) : events;
 }
 
 (async function loadData() {
@@ -100,7 +152,7 @@ function mergeSeed(events) {
     console.error('STT data load failed:', err);
   } finally {
     // Même en cas d'erreur réseau, les événements confirmés restent affichés.
-    window.STT_EVENTS = mergeSeed(window.STT_EVENTS || []);
+    window.STT_EVENTS = absorbDuplicates(mergeSeed(window.STT_EVENTS || []));
     window.STT_LOADING = false;
     window.dispatchEvent(new CustomEvent('stt-data-ready'));
   }

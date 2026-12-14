@@ -44,7 +44,14 @@ function highlightLabel(ev) {
   return isWorldCup ? '★ Événement phare · Coupe du monde' : '★ Événement phare';
 }
 
+// Le calendrier FFS publie un code par épreuve (« FIS-FOND-INT », « FFS-SAUT-NA »)
+// alors que sa ligne arrive en base avec le niveau « Régional » par défaut :
+// quand le code dit international ou national, c'est lui qui a raison.
+const RE_LEVEL_CODE = /\b(?:FIS|FFS)-[A-Z]+-(INT|NA)\b/i;
+
 function eventLevel(ev) {
+  const code = RE_LEVEL_CODE.exec(ev.notes || '');
+  if (code) return code[1].toUpperCase() === 'INT' ? 'International' : 'National';
   if (ev.level) {
     // « National / Inter-nations » et autres libellés composés → 1re valeur connue.
     const found = LEVELS.slice(1).find(l => ev.level.toLowerCase().includes(l.key.toLowerCase()));
@@ -82,6 +89,38 @@ function fmtRange(ev) {
     return `${s.getDate()} ${MONTHS_LONG[s.getMonth()]} – ${e.getDate()} ${MONTHS_LONG[e.getMonth()]} ${e.getFullYear()}`;
   }
   return `${s.getDate()} ${MONTHS_LONG[s.getMonth()]} ${s.getFullYear()}`;
+}
+
+// Photo d'une épreuve : celle du seed si elle existe, sinon une photo par
+// discipline. `large` n'existe que pour les photos livrées en deux tailles.
+function eventPhoto(ev) {
+  if (ev.photo && ev.photo.src) {
+    return { small: `${ev.photo.src}-800.jpg`, large: `${ev.photo.src}-1600.jpg`, alt: ev.photo.alt || '', caption: ev.photo.caption || '' };
+  }
+  const sport = (ev.sport || '').toLowerCase();
+  if (sport.includes('biathlon')) return { small: 'photos/biathlon-shooting.jpg', alt: '' };
+  if (sport.includes('fond')) return { small: 'photos/coupe-du-monde-2025-stade-800.jpg', large: 'photos/coupe-du-monde-2025-stade-1600.jpg', alt: '' };
+  return { small: 'photos/range-blue-sky.jpg', alt: '' };
+}
+
+const DAYS_LONG = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
+const atMidnight = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
+
+// « Dans 18 jours », « Demain », « Aujourd'hui », « En ce moment ».
+function countdownLabel(ev) {
+  const t = today();
+  const start = atMidnight(parseDate(ev.date_start));
+  const end = ev.date_end ? atMidnight(parseDate(ev.date_end)) : start;
+  const n = Math.round((start - t) / 86400000);
+  if (n > 1) return `Dans ${n} jours`;
+  if (n === 1) return 'Demain';
+  if (n === 0) return "Aujourd'hui";
+  return end >= t ? 'En ce moment' : '';
+}
+
+function fmtDay(s) {
+  const d = parseDate(s);
+  return `${DAYS_LONG[d.getDay()]} ${d.getDate() === 1 ? '1er' : d.getDate()} ${MONTHS_LONG[d.getMonth()]}`;
 }
 
 function truncate(text, max) {
@@ -165,6 +204,62 @@ function Hero({ next, onSelect }) {
             <a className="hero-next-link" onClick={() => onSelect(next)} style={{ cursor: 'pointer' }}>Voir les détails →</a>
           </div>
         )}
+      </div>
+    </section>
+  );
+}
+
+// Bandeau « événement phare » : la prochaine épreuve marquée is_highlight,
+// affichée sous l'ouverture tant qu'elle est à venir ou en cours.
+function Phare({ ev, onSelect }) {
+  if (!ev) return null;
+  const photo = eventPhoto(ev);
+  const count = ev.date_tbd ? '' : countdownLabel(ev);
+  const programme = Array.isArray(ev.programme) ? ev.programme : [];
+  return (
+    <section className="phare" aria-labelledby="phare-title">
+      <div className="phare-inner">
+        <figure className="phare-photo">
+          <img
+            src={photo.small}
+            srcSet={photo.large ? `${photo.small} 800w, ${photo.large} 1600w` : undefined}
+            sizes={photo.large ? '(max-width: 960px) 100vw, 620px' : undefined}
+            alt={photo.alt}
+            loading="lazy"
+            decoding="async"
+          />
+          <span className="event-flag phare-flag">{highlightLabel(ev)}</span>
+          {photo.caption && <figcaption>{photo.caption}</figcaption>}
+        </figure>
+        <div className="phare-body">
+          <h2 id="phare-title" className="phare-title">{ev.title}</h2>
+          <p className="phare-when">
+            <span className="phare-date">{fmtRange(ev)}</span>
+            {count && <span className="phare-count">{count}</span>}
+          </p>
+          {programme.length > 0 ? (
+            <ol className="phare-programme">
+              {programme.map(step => (
+                <li key={step.date}>
+                  <span className="day">{fmtDay(step.date)}</span>
+                  <span className="what">{step.label}</span>
+                </li>
+              ))}
+            </ol>
+          ) : (ev.notes && <p className="phare-notes">{ev.notes}</p>)}
+          <ul className="phare-facts">
+            {ev.public_access === true && <li>Public admis</li>}
+            {ev.has_catering === true && <li>Restauration sur place</li>}
+            {ev.organizer && <li>Organisation : {ev.organizer}</li>}
+          </ul>
+          <div className="phare-actions">
+            {ev.source_url && (
+              <a className="phare-cta" href={ev.source_url} target="_blank" rel="noopener">Infos pratiques et billetterie</a>
+            )}
+            <button type="button" className="phare-link" onClick={() => onSelect(ev)}>Voir la fiche</button>
+            <a className="phare-link" href="venir-aux-tuffes.html">Venir aux Tuffes</a>
+          </div>
+        </div>
       </div>
     </section>
   );
@@ -312,17 +407,16 @@ function Sponsor() {
   return (
     <section className="sponsor">
       <div className="sponsor-photo sponsor-logo-frame">
-        <img src="photos/cinqcibles-logo.jpeg" alt="Cinq Cibles — la marque lifestyle du biathlon" className="sponsor-logo-img" />
+        <img src="photos/cinqcibles-logo.jpeg" alt="Cinq Cibles — la première marque lifestyle pour les fans de biathlon" className="sponsor-logo-img" />
         <span className="ad-stamp">Partenaire</span>
       </div>
       <div className="sponsor-content">
         <div className="sponsor-eyebrow">Cinq Cibles · Partenaire de la saison</div>
-        <h2 className="sponsor-title">La marque <em>lifestyle</em> du biathlon.</h2>
+        <h2 className="sponsor-title">Porte le biathlon, <em>soutiens</em> le biathlon.</h2>
         <p className="sponsor-deck">
-          T-shirts, sweats, accessoires et collections en collaboration directe avec des athlètes —
-          pensés pour celles et ceux qui vivent ce sport intensément. Une partie des ventes
-          alimente un fonds qui soutient les clubs et les athlètes du biathlon :
-          en achetant, tu deviens leur sponsor.
+          La première marque lifestyle pour les fans de biathlon. Bandeaux, stickers et bientôt
+          des vêtements brodés, pour celles et ceux qui vivent le biathlon. Chaque achat contribue
+          au fonds 5 Cibles, destiné aux clubs, aux jeunes et aux athlètes en devenir.
         </p>
         <div className="sponsor-pillars">
           <div className="sponsor-pillar"><span className="num">Brodé</span><span className="lbl">à 800 m du pas de tir du stade des Tuffes, Prémanon</span></div>
@@ -385,6 +479,7 @@ function Footer() {
 function EventModal({ event, onClose }) {
   if (!event) return null;
   const level = eventLevel(event);
+  const photo = eventPhoto(event);
   // Toutes les sources listées : source principale + sources ajoutées par la
   // fusion de doublons côté scraper (additional_sources).
   const sources = [
@@ -395,7 +490,7 @@ function EventModal({ event, onClose }) {
     <div className="overlay open" onClick={onClose}>
       <div className="modal" onClick={e => e.stopPropagation()}>
         <div className="modal-photo has-photo">
-          <img src={event.sport && event.sport.toLowerCase().includes('biathlon') ? 'photos/biathlon-shooting.jpg' : 'photos/range-blue-sky.jpg'} alt="" className="photo-img" />
+          <img src={photo.small} alt={photo.alt} className="photo-img" />
           <button className="modal-close" onClick={onClose}>×</button>
         </div>
         <div className="modal-body">
@@ -408,7 +503,7 @@ function EventModal({ event, onClose }) {
           <div className="modal-rows">
             <div className="modal-row"><div className="lbl">Dates</div><div className="val">{fmtRange(event)}</div></div>
             <div className="modal-row"><div className="lbl">Lieu</div><div className="val">Stade nordique des Tuffes — Prémanon, Jura</div></div>
-            <div className="modal-row"><div className="lbl">Niveau</div><div className="val">{event.level || level}</div></div>
+            <div className="modal-row"><div className="lbl">Niveau</div><div className="val">{level}</div></div>
             {event.organizer && <div className="modal-row"><div className="lbl">Organisation</div><div className="val">{event.organizer}</div></div>}
             <div className="modal-row"><div className="lbl">Public</div><div className="val">{event.public_access === true ? 'Admis · accès libre' : event.public_access === false ? 'Restreint · sur invitation' : 'À confirmer'}</div></div>
             <div className="modal-row"><div className="lbl">Restauration</div><div className="val">{event.has_catering === true ? 'Sur place' : event.has_catering === false ? 'Aucune' : 'À confirmer'}</div></div>
@@ -491,6 +586,7 @@ function App() {
   const articles = window.STT_ARTICLES || [];
   const upcoming = events.filter(e => dateStatus(e) !== 'past').sort((a, b) => new Date(a.date_start) - new Date(b.date_start));
   const next = upcoming[0];
+  const phare = upcoming.find(e => e.is_highlight);
 
   const toggleTheme = () => setTweak('theme', tweaks.theme === 'light' ? 'dark' : 'light');
 
@@ -501,6 +597,7 @@ function App() {
       <Disclaimer />
       <Nav theme={tweaks.theme} onToggleTheme={toggleTheme} />
       <Hero next={next} onSelect={setSelected} />
+      <Phare ev={phare} onSelect={setSelected} />
 
       <section className="section" data-screen-label="Calendrier">
         <div className="section-head">
