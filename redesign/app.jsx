@@ -186,7 +186,7 @@ const LEVEL_ADJECTIVE = { International: 'internationale', National: 'nationale'
 // dans sa description pour les moteurs de recherche.
 function eventSentence(ev) {
   const past = dateStatus(ev) === 'past';
-  const where = ev.venue_note ? '' : ' au stade nordique des Tuffes, à Prémanon (Jura)';
+  const where = ev.venue_note ? '' : ' au stade nordique des Tuffes, à Prémanon (station des Rousses, Jura)';
   const out = [`${ev.title} ${past ? 'a eu lieu' : 'a lieu'} ${fmtWhen(ev)}${where}.`];
   if (ev.venue_note) out.push(`Lieu indiqué par le calendrier fédéral : ${ev.venue_note}.`);
   const sport = SPORT_IN_SENTENCE[ev.sport] || String(ev.sport || '').toLowerCase();
@@ -196,7 +196,10 @@ function eventSentence(ev) {
   if (ev.organizer) kind += `, ${adjective ? 'organisée' : 'organisé'} par ${ev.organizer}`;
   out.push(`${kind}.`);
   if (!past) {
-    if (ev.public_access === true) out.push(ev.has_catering === true ? 'Le public est admis, avec restauration sur place.' : 'Le public est admis.');
+    if (ev.public_access === true) {
+      const admis = ev.admission ? `Le public est admis ${ev.admission}` : 'Le public est admis';
+      out.push(ev.has_catering === true ? `${admis}, avec restauration sur place.` : `${admis}.`);
+    }
     else if (ev.public_access === false) out.push('L’accès est restreint, sur invitation.');
   }
   return out.join(' ');
@@ -532,23 +535,38 @@ function EventDetails({ event }) {
         <div className="modal-row"><div className="lbl">Lieu</div><div className="val">{event.venue_note ? `${event.venue_note} (lieu indiqué par le calendrier fédéral)` : DEFAULT_VENUE}</div></div>
         <div className="modal-row"><div className="lbl">Niveau</div><div className="val">{level}</div></div>
         {event.organizer && <div className="modal-row"><div className="lbl">Organisation</div><div className="val">{event.organizer}</div></div>}
-        <div className="modal-row"><div className="lbl">Public</div><div className="val">{event.public_access === true ? 'Admis · accès libre' : event.public_access === false ? 'Restreint · sur invitation' : 'À confirmer'}</div></div>
+        <div className="modal-row"><div className="lbl">Public</div><div className="val">{event.public_access === true ? (event.admission ? `Admis · ${event.admission}` : 'Admis · accès libre') : event.public_access === false ? 'Restreint · sur invitation' : 'À confirmer'}</div></div>
         <div className="modal-row"><div className="lbl">Restauration</div><div className="val">{event.has_catering === true ? 'Sur place' : event.has_catering === false ? 'Aucune' : 'À confirmer'}</div></div>
         {Array.isArray(event.programme) && event.programme.length > 0 && (
           <div className="modal-row">
             <div className="lbl">Programme</div>
             <div className="val">
               <ul className="modal-programme">
-                {event.programme.map(p => <li key={p.date}><span>{fmtDay(p.date)}</span> {p.label}</li>)}
+                {event.programme.map(p => <li key={p.date}><span>{fmtDay(p.date)}</span> {p.label}{p.hours && <small>{p.hours}</small>}</li>)}
               </ul>
             </div>
           </div>
         )}
+        {event.practical && Array.isArray(event.practical.rows) && event.practical.rows.map(r => (
+          <div className="modal-row" key={r.label}>
+            <div className="lbl">{r.label}</div>
+            <div className="val">
+              {r.text}
+              {r.href && <> <a href={r.href} target="_blank" rel="noopener">{r.link}<span className="sr-only"> (nouvel onglet)</span></a></>}
+            </div>
+          </div>
+        ))}
         {event.notes_kind === 'texte' && <div className="modal-row"><div className="lbl">À savoir</div><div className="val">{event.notes_text}</div></div>}
         {event.notes_kind === 'code' && <div className="modal-row"><div className="lbl">Type d'épreuve</div><div className="val">{event.notes_text}</div></div>}
         {event.notes_kind === 'brut' && <div className="modal-row"><div className="lbl">Extrait de la source</div><div className="val modal-raw">{event.notes_text}</div></div>}
         {event.notes_kind === undefined && event.notes && <div className="modal-row"><div className="lbl">À savoir</div><div className="val">{event.notes}</div></div>}
       </div>
+      {event.practical && (
+        <p className="modal-note">
+          Horaires, billets et accès : informations de l'organisateur, relevées le {event.practical.checked}.
+          Elles peuvent changer : vérifiez sur son site avant de partir.
+        </p>
+      )}
       <div className="modal-source">
         <div style={{ marginBottom: 8 }}>
           <strong style={{ color: 'var(--text)', fontStyle: 'normal', fontFamily: 'var(--cond)', fontSize: 11, letterSpacing: '0.18em', textTransform: 'uppercase', fontWeight: 600 }}>Source</strong>

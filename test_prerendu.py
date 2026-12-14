@@ -84,6 +84,35 @@ class TestEventPages:
         assert "index, follow" in html
         assert "Sprint classique" in root_text(html)
 
+    def test_highlight_page_gives_hours_tickets_and_access(self, site):
+        html = text(site / "evenements" / "tour-de-ski-2027" / "index.html")
+        words = re.sub(r"\s+", " ", root_text(html))
+        assert "Qualifications 11 h 45 – 12 h 45" in words
+        assert "Admis · sur billet" in words
+        assert "accès libre" not in words
+        assert "15 € la journée" in words
+        assert "au départ des Jouvencelles" in words
+        assert "relevées le 14 décembre 2026" in words
+        assert 'href="https://www.worldcupstationdesrousses.fr/billetterie/"' in html
+
+    def test_highlight_page_declares_times_and_prices(self, site):
+        html = text(site / "evenements" / "tour-de-ski-2027" / "index.html")
+        blocks = [json.loads(b) for b in re.findall(r'<script type="application/ld\+json">([\s\S]*?)</script>', html)]
+        event = next(d for b in blocks for d in b.get("@graph", [b]) if d.get("@type") == "SportsEvent")
+        assert event["startDate"] == "2027-01-01T11:45:00+01:00"
+        assert event["endDate"] == "2027-01-03T16:20:00+01:00"
+        assert event["isAccessibleForFree"] is False
+        assert [o["price"] for o in event["offers"]] == ["15.00", "24.00", "32.00"]
+        assert [s["startDate"] for s in event["subEvent"]] == [
+            "2027-01-01T11:45:00+01:00", "2027-01-02T10:15:00+01:00", "2027-01-03T13:15:00+01:00"]
+
+    def test_free_event_keeps_its_wording(self, site):
+        html = text(site / "evenements" / "la-transju-jeunes-ski-de-fond-2027-01-19" / "index.html")
+        words = root_text(html)
+        assert "Admis · accès libre" in words
+        assert "sur billet" not in words
+        assert '"offers"' not in html
+
     def test_past_event_is_kept_out_of_search_engines(self, site):
         html = text(site / "evenements" / "samse-tour-saut-a-ski-2026-12-13" / "index.html")
         assert 'content="noindex, follow"' in html
@@ -94,6 +123,17 @@ class TestEventPages:
 
     def test_earlier_seasons_have_no_page(self, site):
         assert not list((site / "evenements").glob("fesa-cup-premanon*"))
+
+
+class TestStadiumPage:
+    def test_questions_are_in_the_html_and_declared(self, site):
+        html = text(site / "le-stade.html")
+        question = "Quelles compétitions internationales ont eu lieu au stade des Tuffes ?"
+        assert question in root_text(html)
+        assert html.count(question) >= 2  # dans la page et dans les données pour les moteurs
+        words = re.sub(r"\s+", " ", root_text(html))
+        assert "Coupe du monde féminine de saut à ski" in words
+        assert "inauguré le 5 octobre 2019" in words
 
 
 class TestGeneratedFiles:
@@ -113,6 +153,11 @@ class TestGeneratedFiles:
         llms = text(site / "llms.txt")
         assert llms.startswith("# Les Tuffes")
         assert "https://stadedestuffes.fr/evenements/tour-de-ski-2027/" in llms
+
+    def test_llms_file_gives_the_highlight_programme(self, site):
+        llms = text(site / "llms.txt")
+        assert "vendredi 1er janvier : Sprint classique" in llms
+        assert "Billets : 15 € la journée" in llms
 
     def test_scripts_are_stamped(self, site):
         html = text(site / "le-stade.html")

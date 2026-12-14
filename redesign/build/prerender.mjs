@@ -204,6 +204,14 @@ async function main() {
   const past = events.filter((ev) => V.dateStatus(ev) === 'past').sort((a, b) => (a.date_start > b.date_start ? -1 : 1));
   const urlOf = (ev) => `${SITE}/evenements/${F.eventSlug(ev)}/`;
 
+  // « 2027-01-01 » + « 11:45 » → « 2027-01-01T11:45:00+01:00 » (heure de Paris,
+  // décalage d'été ou d'hiver selon le jour). Sans heure, le jour seul.
+  const moment = (day, time) => {
+    if (!time) return day;
+    const zone = new Intl.DateTimeFormat('en-US', { timeZone: 'Europe/Paris', timeZoneName: 'longOffset' })
+      .formatToParts(new Date(`${day}T12:00:00Z`)).find((p) => p.type === 'timeZoneName').value;
+    return `${day}T${time}:00${zone.replace('GMT', '') || '+00:00'}`;
+  };
   const eventLd = (ev) => {
     const photo = V.eventPhoto(ev);
     const place = ev.venue_note
@@ -225,7 +233,20 @@ async function main() {
     };
     if (ev.organizer) out.organizer = { '@type': 'Organization', name: ev.organizer };
     if (Array.isArray(ev.programme) && ev.programme.length) {
-      out.subEvent = ev.programme.map((p) => ({ '@type': 'SportsEvent', name: `${ev.title} : ${p.label}`, startDate: p.date, endDate: p.date, location: place }));
+      out.subEvent = ev.programme.map((p) => ({ '@type': 'SportsEvent', name: `${ev.title} : ${p.label}`, startDate: moment(p.date, p.start), endDate: moment(p.date, p.end), location: place }));
+      // Heures publiées : l'épreuve commence à la première course et finit à la dernière.
+      const first = ev.programme[0];
+      const last = ev.programme[ev.programme.length - 1];
+      if (first.start && first.date === ev.date_start) out.startDate = moment(first.date, first.start);
+      if (last.end && last.date === (ev.date_end || ev.date_start)) out.endDate = moment(last.date, last.end);
+    }
+    // Entrée payante : les tarifs de l'organisateur, avec le lien vers sa billetterie.
+    if (ev.tickets && Array.isArray(ev.tickets.offers) && ev.tickets.offers.length) {
+      out.isAccessibleForFree = false;
+      out.offers = ev.tickets.offers.map((o) => ({
+        '@type': 'Offer', name: o.name, price: Number(o.price).toFixed(2), priceCurrency: 'EUR',
+        url: ev.tickets.url, availability: 'https://schema.org/InStock',
+      }));
     }
     return out;
   };
@@ -369,7 +390,17 @@ ${entries.map(([loc, lastmod, freq, prio]) => `  <url>\n    <loc>${esc(loc)}</lo
   write('calendrier.ics', F.icsCalendar(events, { name: 'Stade des Tuffes — compétitions', stamp: NOW.toISOString() }));
 
   // --- 8. llms.txt : le site résumé pour les assistants IA ---------------------
-  const line = (ev) => `- [${ev.title}](${urlOf(ev)}) : ${V.fmtRange(ev)}. ${V.eventSentence(ev).split('. ').slice(1).join('. ')}`;
+  const line = (ev) => {
+    const out = [`- [${ev.title}](${urlOf(ev)}) : ${V.fmtRange(ev)}. ${V.eventSentence(ev).split('. ').slice(1).join('. ')}`];
+    (Array.isArray(ev.programme) ? ev.programme : []).forEach((p) => {
+      out.push(`  - ${V.fmtDay(p.date)} : ${p.label}${p.hours ? ` (${p.hours.toLowerCase()})` : ''}.`);
+    });
+    if (ev.practical && Array.isArray(ev.practical.rows)) {
+      ev.practical.rows.forEach((r) => out.push(`  - ${r.label} : ${r.text}${r.href ? ` ${r.href}` : ''}`));
+      out.push(`  - Informations de l'organisateur relevées le ${ev.practical.checked}, susceptibles de changer.`);
+    }
+    return out.join('\n');
+  };
   write('llms.txt', `# Les Tuffes — calendrier du stade nordique des Tuffes (stadedestuffes.fr)
 
 > Site indépendant et non officiel qui rassemble le calendrier des compétitions (biathlon, ski de fond, combiné nordique, saut à ski) et les informations pratiques du stade nordique des Tuffes, à Prémanon, dans le Jura (France). Sans lien avec le CNSNMM ni l'ENSM, qui exploitent le stade. Les dates viennent des calendriers publics (FFS, FIS, IBU, clubs, organisateurs) et doivent être vérifiées auprès de l'organisateur avant tout déplacement.

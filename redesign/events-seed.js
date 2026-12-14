@@ -71,11 +71,35 @@ window.STT_SEED_EVENTS = [
     notes: "Étape inaugurale du Tour de Ski FIS en France, sur trois jours : sprint classique 1,3 km le 1er janvier, mass-start classique 20 km le 2, poursuite libre 15 km le 3 — femmes et hommes. Village partenaires, navettes et pack VIP.",
     // Programme jour par jour, repris des notes ci-dessus : affiché dans le
     // bandeau « événement phare » de l'accueil.
+    // `hours` est affiché sous l'épreuve du jour ; `start` et `end` (heure de
+    // Paris) servent aux données déclarées aux moteurs de recherche.
     programme: [
-      { date: '2027-01-01', label: 'Sprint classique 1,3 km' },
-      { date: '2027-01-02', label: 'Mass-start classique 20 km' },
-      { date: '2027-01-03', label: 'Poursuite libre 15 km' },
+      { date: '2027-01-01', label: 'Sprint classique 1,3 km', hours: 'Qualifications 11 h 45 – 12 h 45 · finales 14 h 15 – 16 h', start: '11:45', end: '16:00' },
+      { date: '2027-01-02', label: 'Mass-start classique 20 km', hours: 'Femmes 10 h 15 – 11 h 15 · hommes 14 h 15 – 15 h 15', start: '10:15', end: '15:15' },
+      { date: '2027-01-03', label: 'Poursuite libre 15 km', hours: 'Femmes 13 h 15 – 14 h 05 · hommes 15 h 30 – 16 h 20', start: '13:15', end: '16:20' },
     ],
+    // Entrée payante : la fiche dit « Admis · sur billet » au lieu de « accès libre ».
+    admission: 'sur billet',
+    // Tarifs déclarés aux moteurs de recherche (les mêmes que la ligne « Billets »).
+    tickets: {
+      url: 'https://www.worldcupstationdesrousses.fr/billetterie/',
+      offers: [
+        { name: 'Billet 1 jour', price: 15 },
+        { name: 'Pass 2 jours', price: 24 },
+        { name: 'Pass 3 jours', price: 32 },
+      ],
+    },
+    // Infos pratiques publiées par l'organisateur, relevées à la date `checked`.
+    // À relire avant l'épreuve : horaires et accès peuvent changer.
+    practical: {
+      checked: '14 décembre 2026',
+      rows: [
+        { label: 'Billets', text: '15 € la journée, 24 € les deux jours, 32 € les trois jours. Gratuit pour les moins de 10 ans (nés en 2016 ou après), sans billet. Les billets sont à télécharger, aucun envoi par la poste.', link: 'Billetterie de l’organisateur', href: 'https://www.worldcupstationdesrousses.fr/billetterie/' },
+        { label: 'Navettes', text: 'Gratuites, uniquement au départ des Jouvencelles, jusqu’au stade.' },
+        { label: 'Parkings conseillés', text: 'La Dôle, Le Balancier, Le Tabagnoz et Les Jouvencelles (départ des navettes).', link: 'Accès détaillé par l’organisateur', href: 'https://www.worldcupstationdesrousses.fr/infos-pratiques/' },
+        { label: 'À noter', text: 'Les chiens ne sont pas autorisés sur le stade. Accès pour les personnes à mobilité réduite sur demande auprès de l’organisateur.' },
+      ],
+    },
     // Photo du bandeau et de la fiche : `src` sans suffixe, les fichiers
     // `-800.jpg` et `-1600.jpg` existent dans photos/. La légende dit d'où
     // vient l'image, pour ne pas la faire passer pour l'édition annoncée.

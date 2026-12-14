@@ -67,6 +67,16 @@ npm run prerender   # écrit le contenu dans les pages (en ligne seulement, voir
 
 Adresse d'une épreuve : titre affiché, discipline si le titre ne la dit pas, date (`samse-tour-saut-a-ski-2027-01-17`). Une épreuve du seed peut porter une adresse fixe (`slug: 'tour-de-ski-2027'`). La même adresse sert au lien direct vers une fiche du calendrier (`/#epreuve-<adresse>`).
 
+Champs écrits à la main dans `events-seed.js`, que la base n'a pas (liste `SEED_FILLABLE` de `data.js`) :
+
+| Champ | Effet |
+|---|---|
+| `programme` | une ligne par jour : `date`, `label`, et si l'organisateur les a publiés `hours` (affiché sous l'épreuve du jour), `start` et `end` (heure de Paris, pour les données `SportsEvent`) |
+| `admission` | entrée payante : la fiche dit « Admis · sur billet » au lieu de « Admis · accès libre » |
+| `tickets` | lien de la billetterie et tarifs, déclarés aux moteurs (`offers`) |
+| `practical` | lignes « Billets », « Navettes », « Parkings conseillés »… de la fiche, avec la date du relevé (`checked`). À relire avant l'épreuve : ce sont les informations de l'organisateur à cette date |
+| `page_title`, `slug`, `photo` | titre de la page dans les moteurs, adresse fixe, photo et légende |
+
 Garde-fous : le pré-rendu s'arrête, et la version en ligne reste en place, si la base ne répond pas, si un lien interne mène à un fichier absent, ou si les questions fréquentes déclarées dans le `<head>` de `le-stade.html` ne sont plus celles de `stade.jsx`.
 
 La mise en ligne (`.github/workflows/deploy-redesign.yml`) se lance à chaque push sur `main`, après chaque passage réussi du robot des épreuves, et une fois par nuit : une épreuve trouvée par le robot a sa page dans les heures qui suivent, une épreuve terminée sort des moteurs le lendemain.
@@ -178,7 +188,7 @@ Les anciens fichiers à la racine (`index.html`, `articles.html`…) ne servent 
 ## Ce qui est en place côté SEO / GEO / perf
 
 - **Contenu dans le HTML** : chaque page est pré-rendue, le calendrier et les articles sont lisibles sans exécuter de JavaScript (moteurs de recherche, assistants IA, aperçus de liens).
-- **Une page par épreuve** (`/evenements/<adresse>/`) avec son titre, sa description, son adresse canonique et ses données `SportsEvent` (dates, lieu, organisateur, programme en `subEvent`), reliée à l'accueil par un fil d'Ariane (`BreadcrumbList`).
+- **Une page par épreuve** (`/evenements/<adresse>/`) avec son titre, sa description, son adresse canonique et ses données `SportsEvent` (dates, lieu, organisateur, programme en `subEvent` avec les heures de départ, tarifs en `offers` quand l'entrée est payante), reliée à l'accueil par un fil d'Ariane (`BreadcrumbList`).
 - **Page « Le stade »** : définition, chiffres, dates, grandes compétitions, questions fréquentes, sources citées (ENSM, Wikipédia) — la page de référence pour « stade des Tuffes ».
 - **JSON-LD** : `WebSite` + `StadiumOrArena` sur l'accueil, `ItemList` des épreuves à venir (ajoutée au pré-rendu), `FAQPage` sur Venir et sur Le stade, `AboutPage` sur À propos, `CollectionPage` sur Articles.
 - **Titres et descriptions** propres à chaque page, « Stade des Tuffes » en tête du titre de l'accueil.

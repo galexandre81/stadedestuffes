@@ -6,6 +6,8 @@
 (function () {
   const ENSM = 'https://www.ensm.sports.gouv.fr/stade-nordique-des-tuffes-cnsnmm/';
   const WIKI = 'https://fr.wikipedia.org/wiki/Les_Tuffes';
+  const REGION = 'https://www.bourgognefranchecomte.fr/les-tuffes-arrivent-au-stade-olympique';
+  const JSE = 'https://www.worldcupstationdesrousses.fr/tour-de-ski-2027-les-rousses/';
 
   const DATES = [
     { year: '1996', text: 'Acquisition du stade nordique des Tuffes.' },
@@ -16,10 +18,11 @@
   ];
 
   const COMPETITIONS = [
+    { when: 'Décembre 2018', what: 'Coupe du monde féminine de saut à ski.' },
     { when: 'Janvier 2020', what: 'Jeux olympiques de la jeunesse d\'hiver de Lausanne 2020 : épreuves de saut à ski, de biathlon et de combiné nordique.' },
     { when: 'Janvier 2023', what: 'Coupe du monde de ski de fond.' },
     { when: 'Janvier 2025', what: 'Coupe du monde de ski de fond.' },
-    { when: '1er–3 janvier 2027', what: 'Tour de Ski FIS : les trois premières étapes de l\'édition 2027.', href: 'evenements/tour-de-ski-2027/', link: 'Programme du Tour de Ski 2027' },
+    { when: '1er–3 janvier 2027', what: 'Tour de Ski FIS : trois jours de courses, pour la première venue du Tour de Ski en France.', href: 'evenements/tour-de-ski-2027/', link: 'Programme du Tour de Ski 2027' },
   ];
 
   const STADE_FAQ = [
@@ -34,6 +37,10 @@
     {
       q: 'Quels sports pratique-t-on au stade des Tuffes ?',
       a: 'Les quatre disciplines nordiques : le biathlon, le ski de fond, le combiné nordique et le saut à ski. Le stade sert à l\'entraînement des équipes de France et accueille des compétitions régionales, nationales et internationales.',
+    },
+    {
+      q: 'Quelles compétitions internationales ont eu lieu au stade des Tuffes ?',
+      a: 'Une Coupe du monde féminine de saut à ski en décembre 2018, les épreuves de biathlon, de combiné nordique et de saut à ski des Jeux olympiques de la jeunesse de Lausanne en janvier 2020, puis la Coupe du monde de ski de fond en janvier 2023 et en janvier 2025. Le Tour de Ski y fait étape du 1er au 3 janvier 2027, pour la première fois en France.',
     },
     {
       q: 'Peut-on visiter le stade des Tuffes ?',
@@ -148,6 +155,15 @@
             le mois de novembre.
           </p>
 
+          <h2>Un stade rénové pour les Jeux olympiques de la jeunesse</h2>
+          <p>
+            Le stade a été modernisé avant les Jeux olympiques de la jeunesse d'hiver de
+            Lausanne 2020 : 6 millions d'euros de travaux entre 2017 et 2019, dont
+            1,2 million apporté par la Région Bourgogne-Franche-Comté. Le stade rénové a été
+            inauguré le 5 octobre 2019. En janvier 2020, il a accueilli les épreuves de
+            biathlon, de combiné nordique et de saut à ski de ces Jeux, les premiers
+            organisés sur deux pays, la Suisse et la France.
+          </p>
           <h2>D'où vient le nom</h2>
           <p>
             Les Tuffes, c'est d'abord une montagne : un sommet de 1 417 mètres du massif du
@@ -187,7 +203,13 @@
             <a href={ENSM} target="_blank" rel="noopener">Stade nordique des Tuffes</a> de
             l'École nationale des sports de montagne. L'altitude du sommet et les épreuves des
             Jeux olympiques de la jeunesse viennent de l'article{' '}
-            <a href={WIKI} target="_blank" rel="noopener">Les Tuffes</a> de Wikipédia. Pages
+            <a href={WIKI} target="_blank" rel="noopener">Les Tuffes</a> de Wikipédia. La
+            Coupe du monde de saut à ski de 2018, le coût de la rénovation et l'inauguration
+            viennent de l'article{' '}
+            <a href={REGION} target="_blank" rel="noopener">Les Tuffes arrivent au stade… olympique !</a>{' '}
+            de la Région Bourgogne-Franche-Comté (7 octobre 2019). La première venue du Tour
+            de Ski en France est annoncée par{' '}
+            <a href={JSE} target="_blank" rel="noopener">son organisateur, Jura Ski Events</a>. Pages
             consultées le 14 décembre 2026. Une erreur ?{' '}
             <a href="#contact" onClick={(e) => { e.preventDefault(); window.openContact('Signalement d\'erreur'); }}>Signalez-la</a>.
           </p>

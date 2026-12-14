@@ -80,7 +80,7 @@ function sameEvent(a, b) {
 
 // Champs que le seed peut compléter sur une ligne Supabase incomplète
 // (typiquement quand la migration level/organizer/is_highlight n'est pas passée).
-const SEED_FILLABLE = ['level', 'organizer', 'is_highlight', 'date_tbd', 'notes', 'date_end', 'source_name', 'source_url', 'programme', 'photo', 'page_title', 'slug'];
+const SEED_FILLABLE = ['level', 'organizer', 'is_highlight', 'date_tbd', 'notes', 'date_end', 'source_name', 'source_url', 'programme', 'photo', 'page_title', 'slug', 'admission', 'tickets', 'practical'];
 
 // Ajoute les événements confirmés à la main (events-seed.js) que Supabase ne
 // renvoie pas encore — même titre ± 1 jour = doublon : on garde la ligne
