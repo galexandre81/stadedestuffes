@@ -141,3 +141,58 @@ class TestPresentEvent:
     def test_latest_update(self):
         events = [{"updated_at": "2026-10-29T15:28:00"}, {"updated_at": "2026-12-08T05:22:00"}, {}]
         assert call("latestUpdate", events) == "2026-12-08T05:22:00"
+
+
+class TestEventSlug:
+    def test_title_and_date(self):
+        ev = {"title": "SAMSE National Tour Biathlon — Étape 2", "sport": "Biathlon", "date_start": "2026-12-19"}
+        assert call("eventSlug", ev) == "samse-national-tour-biathlon-etape-2-2026-12-19"
+
+    def test_sport_is_added_when_the_title_does_not_say_it(self):
+        saut = {"title": "SAMSE Tour", "sport": "Saut à ski", "date_start": "2027-01-17"}
+        combine = {"title": "SAMSE Tour", "sport": "Combiné nordique", "date_start": "2027-01-17"}
+        assert call("eventSlug", saut) == "samse-tour-saut-a-ski-2027-01-17"
+        assert call("eventSlug", saut) != call("eventSlug", combine)
+
+    def test_unpublished_day_keeps_the_month_only(self):
+        ev = {"title": "FESA Cup", "sport": "Ski de fond", "date_start": "2027-01-09", "date_tbd": True}
+        assert call("eventSlug", ev) == "fesa-cup-ski-de-fond-2027-01"
+
+    def test_fixed_address_wins_over_the_title(self):
+        ev = {"title": "FIS Tour de Ski 2027 — Coupe du monde", "sport": "Ski de fond",
+              "date_start": "2027-01-01", "slug": "tour-de-ski-2027"}
+        assert call("eventSlug", ev) == "tour-de-ski-2027"
+        assert call("eventUrl", ev) == "https://stadedestuffes.fr/evenements/tour-de-ski-2027/"
+
+
+class TestAgenda:
+    EVENT = {"title": "FIS Tour de Ski 2027 — Coupe du monde", "sport": "Ski de fond",
+             "date_start": "2027-01-01", "date_end": "2027-01-03", "slug": "tour-de-ski-2027",
+             "organizer": "FIS & Jura Ski Events", "notes_kind": "texte",
+             "notes_text": "Sprint, mass-start; poursuite."}
+
+    def ics(self, events):
+        return call("icsCalendar", events, {"stamp": "2026-12-14T10:00:00.000Z", "name": "Stade des Tuffes"})
+
+    def test_all_day_event_ends_the_day_after(self):
+        text = self.ics([self.EVENT])
+        assert "DTSTART;VALUE=DATE:20270101\r\n" in text
+        assert "DTEND;VALUE=DATE:20270104\r\n" in text
+        assert "UID:tour-de-ski-2027@stadedestuffes.fr\r\n" in text
+        assert "DTSTAMP:20261214T100000Z\r\n" in text
+
+    def test_special_characters_are_escaped_and_lines_folded(self):
+        text = self.ics([self.EVENT])
+        unfolded = text.replace("\r\n ", "")
+        assert r"Sprint\, mass-start\; poursuite." in unfolded
+        assert all(len(line.encode("utf-8")) <= 75 for line in text.split("\r\n"))
+        assert text.startswith("BEGIN:VCALENDAR\r\n") and text.endswith("END:VCALENDAR\r\n")
+
+    def test_event_without_a_published_day_is_left_out(self):
+        text = self.ics([dict(self.EVENT, date_tbd=True)])
+        assert "BEGIN:VEVENT" not in text
+
+    def test_google_calendar_link(self):
+        url = call("googleCalendarUrl", self.EVENT)
+        assert url.startswith("https://calendar.google.com/calendar/render?action=TEMPLATE")
+        assert "dates=20270101%2F20270104" in url

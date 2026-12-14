@@ -32,8 +32,16 @@ redesign/venir.js
 redesign/mentions.js
 redesign/apropos.js
 redesign/shell.js
-redesign/tweaks-panel.js
+redesign/stade.js
+redesign/introuvable.js
 redesign/submit-event.js
 redesign/admin.js
 redesign/contact.js
 redesign/dialog.js
+
+# Fabriqués à la mise en ligne (npm run build, puis npm run prerender)
+redesign/vendor/
+redesign/snapshot.js
+redesign/evenements/
+redesign/calendrier.ics
+redesign/llms.txt

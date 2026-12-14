@@ -32,6 +32,20 @@ jobs:
           pip install --upgrade pip
           pip install -r requirements-dev.txt
 
+      # Le site se fabrique comme à la mise en ligne (JSX compilé, outils
+      # installés) : sans cela test_prerendu.py serait ignoré, et une demande de
+      # fusion pourrait casser la fabrication sans que rien ne le dise.
+      - name: Setup Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Build the site sources
+        working-directory: redesign
+        run: |
+          npm install --no-audit --no-fund
+          npm run build
+
       - name: Run pytest
         run: python -m pytest -v
         env:

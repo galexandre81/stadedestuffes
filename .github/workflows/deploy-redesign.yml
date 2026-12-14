@@ -1,11 +1,28 @@
 name: Build & deploy redesign
 
+# Fabrique le site et le met en ligne :
+#   1. compile le JSX ;
+#   2. pré-rend les pages à partir de la base (calendrier écrit dans le HTML,
+#      une page par épreuve, plan du site, agenda .ics, llms.txt) ;
+#   3. publie sur GitHub Pages.
+#
+# Le pré-rendu photographie la base : sans nouvelle fabrication, une épreuve
+# ajoutée par le robot n'aurait pas sa page et une épreuve passée resterait
+# annoncée « à venir » aux moteurs. D'où la fabrication après chaque passage du
+# robot des épreuves, et une fois par nuit quoi qu'il arrive.
+# Si la base ne répond pas, le pré-rendu échoue et la version en ligne reste.
+
 on:
   push:
     branches: [main]
     paths:
       - 'redesign/**'
       - '.github/workflows/deploy-redesign.yml'
+  workflow_run:
+    workflows: ['Scrape Events']
+    types: [completed]
+  schedule:
+    - cron: '17 3 * * *'   # chaque nuit à 03:17 UTC
   workflow_dispatch:
 
 permissions:
@@ -19,7 +36,10 @@ concurrency:
 
 jobs:
   build:
+    # Après le robot : seulement s'il a réussi.
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     defaults:
       run:
         working-directory: redesign
@@ -28,18 +48,19 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: '20'
-          cache: npm
-          cache-dependency-path: redesign/package.json
+          node-version: '22'
 
-      - name: Install Babel
-        run: npm install --no-save --no-audit --no-fund @babel/cli@^7.25.0 @babel/core@^7.25.0 @babel/preset-react@^7.25.0
+      - name: Install build tools (Babel, React)
+        run: npm install --no-audit --no-fund
 
       - name: Compile JSX → JS
         run: npm run build
 
-      - name: Strip JSX sources from artifact
-        run: rm -f *.jsx package.json babel.config.json README.md
+      - name: Pre-render pages from the database
+        run: npm run prerender
+
+      - name: Strip sources and build tools from artifact
+        run: rm -rf node_modules build *.jsx package.json package-lock.json babel.config.json README.md
 
       - uses: actions/configure-pages@v5
 
