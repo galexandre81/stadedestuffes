@@ -176,7 +176,111 @@
     return latest;
   }
 
-  const api = { cleanTitle, titleCase, describeCode, classifyNotes, shorten, looksLikeSentence, presentEvent, latestUpdate };
+  // --- Adresse stable d'une épreuve ---------------------------------------
+  // « SAMSE National Tour Biathlon — Étape 2 », 19.12.2026
+  //   → « samse-national-tour-biathlon-etape-2-2026-12-19 ».
+  // Sert à la page de l'épreuve (/evenements/<adresse>/) et au lien direct
+  // vers sa fiche dans le calendrier (#epreuve-<adresse>). Calculée à partir
+  // du titre affiché et de la date : la même partout, sans rien stocker.
+  function slugify(text) {
+    return String(text || '').toLowerCase().normalize('NFD').replace(/\p{M}/gu, '')
+      .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 70).replace(/-+$/, '');
+  }
+  // La discipline s'ajoute quand le titre ne la dit pas : deux épreuves du même
+  // nom le même jour (« Championnats de France » de biathlon et de ski de fond)
+  // gardent ainsi chacune leur adresse.
+  // Une épreuve peut porter une adresse fixe (`slug`, donnée dans events-seed.js) :
+  // elle ne bouge alors plus, même si le titre change en base.
+  function eventSlug(ev) {
+    if (ev.slug) return slugify(ev.slug);
+    const date = String(ev.date_start || '');
+    const when = ev.date_tbd ? date.slice(0, 7) : date.slice(0, 10);
+    const name = slugify(ev.title) || 'epreuve';
+    const sport = slugify(ev.sport);
+    const known = !sport || sport === 'autre' || name.includes(sport);
+    return [name, known ? '' : sport, when].filter(Boolean).join('-');
+  }
+
+  // --- Agenda ---------------------------------------------------------------
+  // Les épreuves sont des journées entières : pas d'heure, donc pas de fuseau.
+  const VENUE = 'Stade nordique des Tuffes, 730 Route des Tremplins, 39220 Prémanon, France';
+  const compact = (iso) => String(iso).slice(0, 10).replace(/-/g, '');
+  // Lendemain d'une date ISO : la fin d'une journée entière est exclusive.
+  function dayAfter(iso) {
+    const d = new Date(`${String(iso).slice(0, 10)}T12:00:00Z`);
+    d.setUTCDate(d.getUTCDate() + 1);
+    return d.toISOString().slice(0, 10);
+  }
+  const BACKSLASH = String.fromCharCode(92);
+  const icsText = (t) => String(t || '').split(BACKSLASH).join(BACKSLASH + BACKSLASH)
+    .split(String.fromCharCode(13)).join('').split(String.fromCharCode(10)).join(BACKSLASH + 'n')
+    .replace(/([,;])/g, BACKSLASH + '$1');
+  // Une ligne de fichier .ics ne dépasse pas 75 octets : on la replie.
+  function fold(line) {
+    const out = [];
+    let cur = '';
+    let size = 0;
+    for (const ch of line) {
+      const n = ch.codePointAt(0) < 0x80 ? 1 : ch.codePointAt(0) < 0x800 ? 2 : ch.codePointAt(0) < 0x10000 ? 3 : 4;
+      if (size + n > 73) { out.push(cur); cur = ' '; size = 1; }
+      cur += ch; size += n;
+    }
+    out.push(cur);
+    return out.join('\r\n');
+  }
+  const SITE = 'https://stadedestuffes.fr';
+  const eventUrl = (ev) => `${SITE}/evenements/${eventSlug(ev)}/`;
+
+  function eventSummaryText(ev) {
+    const parts = [];
+    if (ev.notes_kind === 'texte' || ev.notes_kind === 'code') parts.push(ev.notes_text);
+    if (ev.organizer) parts.push(`Organisation : ${ev.organizer}.`);
+    parts.push('Calendrier non officiel : vérifiez auprès de l\'organisateur avant de vous déplacer.');
+    return parts.join(' ');
+  }
+
+  // Fichier .ics pour une ou plusieurs épreuves datées. `stamp` : date de
+  // fabrication (ISO), `name` : nom du calendrier quand il y en a plusieurs.
+  function icsCalendar(events, opts) {
+    const o = opts || {};
+    const stamp = (o.stamp || new Date().toISOString()).replace(/[-:]/g, '').replace(/\.\d+/, '');
+    const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//stadedestuffes.fr//Calendrier des Tuffes//FR', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH'];
+    if (o.name) lines.push(`X-WR-CALNAME:${icsText(o.name)}`, `NAME:${icsText(o.name)}`);
+    (events || []).filter(ev => ev.date_start && !ev.date_tbd).forEach((ev) => {
+      lines.push(
+        'BEGIN:VEVENT',
+        `UID:${eventSlug(ev)}@stadedestuffes.fr`,
+        `DTSTAMP:${stamp}`,
+        `DTSTART;VALUE=DATE:${compact(ev.date_start)}`,
+        `DTEND;VALUE=DATE:${compact(dayAfter(ev.date_end || ev.date_start))}`,
+        `SUMMARY:${icsText(ev.title)}`,
+        `LOCATION:${icsText(ev.venue_note ? `${ev.venue_note} (lieu indiqué par le calendrier fédéral)` : VENUE)}`,
+        `DESCRIPTION:${icsText(`${eventSummaryText(ev)} ${eventUrl(ev)}`)}`,
+        `URL:${eventUrl(ev)}`,
+        'TRANSP:TRANSPARENT',
+        'END:VEVENT',
+      );
+    });
+    lines.push('END:VCALENDAR');
+    return lines.map(fold).join('\r\n') + '\r\n';
+  }
+
+  // Lien « ajouter à Google Agenda », prérempli.
+  function googleCalendarUrl(ev) {
+    const q = new URLSearchParams({
+      action: 'TEMPLATE',
+      text: ev.title || '',
+      dates: `${compact(ev.date_start)}/${compact(dayAfter(ev.date_end || ev.date_start))}`,
+      location: VENUE,
+      details: `${eventSummaryText(ev)} ${eventUrl(ev)}`,
+    });
+    return `https://calendar.google.com/calendar/render?${q.toString()}`;
+  }
+
+  const api = {
+    cleanTitle, titleCase, describeCode, classifyNotes, shorten, looksLikeSentence, presentEvent, latestUpdate,
+    slugify, eventSlug, eventUrl, icsCalendar, googleCalendarUrl,
+  };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.STTFormat = api;
 })(typeof window !== 'undefined' ? window : globalThis);

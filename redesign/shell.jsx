@@ -10,8 +10,8 @@ window.fmtArticleDate = function (s) {
   return `${d.getDate()} ${MONTHS_LONG_SHELL[d.getMonth()]} ${d.getFullYear()}`;
 };
 
-// Thème clair ou sombre. Même clé de stockage que l'accueil (tweaks-panel.jsx) :
-// le choix suit le visiteur de page en page. Chaque page l'applique déjà dans
+// Thème clair ou sombre, gardé sous la clé `stt.tweaks` : le choix suit le
+// visiteur de page en page. Chaque page l'applique déjà dans
 // son <head>, avant l'affichage ; on le refait ici pour une page servie depuis
 // un cache plus ancien que ce script.
 const THEME_KEY_SHELL = 'stt.tweaks';
@@ -60,20 +60,34 @@ window.ThemeToggle = function () {
   );
 };
 
-// Photo de page avec sa légende. `src` sans suffixe : `-800.jpg` et `-1600.jpg`
-// existent dans photos/. `eager` pour la première photo d'une page.
-window.PagePhoto = function ({ src, alt, caption, eager }) {
+// Une photo du site : WebP d'abord, JPEG en secours. `base` sans suffixe ; les
+// fichiers `-800` et `-1600` existent en .webp et en .jpg dans photos/.
+// `width` et `height` réservent la place avant le chargement (pas de saut de page).
+window.Pic = function ({ base, alt, sizes, width, height, eager, className }) {
+  return (
+    <picture>
+      <source type="image/webp" srcSet={`${base}-800.webp 800w, ${base}-1600.webp 1600w`} sizes={sizes} />
+      <img src={`${base}-800.jpg`} srcSet={`${base}-800.jpg 800w, ${base}-1600.jpg 1600w`} sizes={sizes}
+        alt={alt} width={width} height={height} className={className}
+        loading={eager ? 'eager' : 'lazy'} fetchpriority={eager ? 'high' : undefined} decoding="async" />
+    </picture>
+  );
+};
+
+// Photo de page avec sa légende. `eager` pour la première photo d'une page.
+window.PagePhoto = function ({ src, alt, caption, eager, width = 1600, height = 720 }) {
   return (
     <figure className="page-photo">
-      <img src={`${src}-800.jpg`} srcSet={`${src}-800.jpg 800w, ${src}-1600.jpg 1600w`} sizes="(max-width: 1280px) 100vw, 1200px"
-        alt={alt} width="1600" height="720" loading={eager ? 'eager' : 'lazy'} decoding="async" />
+      <window.Pic base={src} alt={alt} sizes="(max-width: 1280px) 100vw, 1200px" width={width} height={height} eager={eager} />
       <figcaption>{caption}</figcaption>
     </figure>
   );
 };
 
-window.SkipLink = function () {
-  return <a className="skip-link" href="#contenu">Aller au contenu</a>;
+// `href` : pour une page qui déclare <base href="/"> (pages d'épreuve, page
+// introuvable), où « #contenu » seul renverrait vers l'accueil.
+window.SkipLink = function ({ href }) {
+  return <a className="skip-link" href={href || '#contenu'}>Aller au contenu</a>;
 };
 
 window.Disclaimer = function () {
@@ -92,14 +106,15 @@ window.Nav = function ({ active }) {
   return (
     <nav className="nav" aria-label="Navigation principale">
       <div className="brand">
-        <a href="index.html" className="brand-link">
+        <a href="./" className="brand-link">
           <span className="brand-name">Les Tuffes</span>
           <span className="brand-sub">Stade nordique · Prémanon</span>
         </a>
       </div>
       <div className="nav-links">
-        {link('calendrier', 'index.html', 'Calendrier')}
+        {link('calendrier', './', 'Calendrier')}
         {link('articles', 'articles.html', 'Actualités')}
+        {link('stade', 'le-stade.html', 'Le stade')}
         {link('venir', 'venir-aux-tuffes.html', 'Venir aux Tuffes')}
         {link('apropos', 'a-propos.html', 'À propos')}
       </div>
@@ -120,14 +135,15 @@ window.Footer = function () {
           <p>Site indépendant qui rassemble le calendrier des compétitions et la veille presse pour le stade nordique de Prémanon. Sans lien avec le CNSNMM ou l'ENSM.</p>
         </div>
         <div className="footer-col"><h5>Navigation</h5><ul>
-          <li><a href="index.html">Calendrier</a></li>
+          <li><a href="./">Calendrier</a></li>
           <li><a href="articles.html">Actualités</a></li>
+          <li><a href="le-stade.html">Le stade</a></li>
           <li><a href="venir-aux-tuffes.html">Venir aux Tuffes</a></li>
           <li><a href="a-propos.html">À propos</a></li>
         </ul></div>
         <div className="footer-col"><h5>Disciplines</h5><ul><li>Biathlon</li><li>Ski de fond</li><li>Combiné nordique</li><li>Saut à ski</li><li>Para-nordique</li></ul></div>
         <div className="footer-col"><h5>Contribuer</h5><ul>
-          <li><a href="#annoncer" onClick={(e) => { e.preventDefault(); if (window.openSubmitEvent) window.openSubmitEvent(); else window.location.href = 'index.html#annoncer'; }}>Annoncer un événement</a></li>
+          <li><a href="#annoncer" onClick={(e) => { e.preventDefault(); if (window.openSubmitEvent) window.openSubmitEvent(); else window.location.href = './#annoncer'; }}>Annoncer un événement</a></li>
           <li><a href="#contact" onClick={(e) => { e.preventDefault(); window.openContact('Signalement d\'erreur'); }}>Signaler une erreur</a></li>
           <li><a href="#contact" onClick={(e) => { e.preventDefault(); window.openContact('Devenir partenaire'); }}>Devenir partenaire</a></li>
           <li><a href="mentions-legales.html">Mentions légales</a></li>

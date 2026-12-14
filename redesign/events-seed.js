@@ -60,6 +60,12 @@ window.STT_SEED_EVENTS = [
     level: 'International',
     organizer: 'FIS & Jura Ski Events',
     is_highlight: true,
+    // Titre de la page de l'épreuve dans les moteurs de recherche, quand le
+    // titre affiché ne dit pas ce que les gens cherchent (« Les Rousses »).
+    page_title: 'Tour de Ski 2027 aux Rousses : programme, dates et accès',
+    // Adresse fixe de la page (/evenements/tour-de-ski-2027/) : la page « Le stade »
+    // y renvoie, elle ne doit pas dépendre du titre saisi en base.
+    slug: 'tour-de-ski-2027',
     public_access: true,
     has_catering: true,
     notes: "Étape inaugurale du Tour de Ski FIS en France, sur trois jours : sprint classique 1,3 km le 1er janvier, mass-start classique 20 km le 2, poursuite libre 15 km le 3 — femmes et hommes. Village partenaires, navettes et pack VIP.",

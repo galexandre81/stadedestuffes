@@ -22,13 +22,23 @@ function present(events) {
     .map(fmt.presentEvent);
 }
 
+// Photo de la base prise à la fabrication du site (snapshot.js, écrit par
+// build/prerender.mjs) : le calendrier complet s'affiche dès l'ouverture, sans
+// attendre la base, qui est ensuite relue pour le mettre à jour. Sans cette
+// photo (développement local, page restée en cache), on part des épreuves
+// confirmées à la main, comme avant.
+const SNAPSHOT = (window.STT_SNAPSHOT && Array.isArray(window.STT_SNAPSHOT.events)) ? window.STT_SNAPSHOT : null;
+const clone = (x) => JSON.parse(JSON.stringify(x));
+
 window.STT_EVENTS = present((window.STT_SEED_EVENTS || []).map(e => Object.assign({ confirmed: true }, e)));
-window.STT_ARTICLES = [];
-window.STT_LOADING = true;
+window.STT_ARTICLES = SNAPSHOT ? (SNAPSHOT.articles || []) : [];
+window.STT_LOADING = !SNAPSHOT;
 window.STT_ERROR = null;
 // Dernière modification d'une ligne en base (ISO). Null tant que la base n'a
 // pas répondu : le site n'affiche alors aucune date plutôt qu'une date fausse.
-window.STT_UPDATED_AT = null;
+window.STT_UPDATED_AT = SNAPSHOT ? (SNAPSHOT.updated_at || null) : null;
+// Ce que la base a renvoyé, tel quel : lu par build/prerender.mjs.
+window.STT_BASE = null;
 
 // Colonnes ajoutées par migration_events_agenda.sql. Tant que la migration
 // n'est pas passée, PostgREST renvoie une 400 sur ces colonnes : on retombe
@@ -70,7 +80,7 @@ function sameEvent(a, b) {
 
 // Champs que le seed peut compléter sur une ligne Supabase incomplète
 // (typiquement quand la migration level/organizer/is_highlight n'est pas passée).
-const SEED_FILLABLE = ['level', 'organizer', 'is_highlight', 'date_tbd', 'notes', 'date_end', 'source_name', 'source_url', 'programme', 'photo'];
+const SEED_FILLABLE = ['level', 'organizer', 'is_highlight', 'date_tbd', 'notes', 'date_end', 'source_name', 'source_url', 'programme', 'photo', 'page_title', 'slug'];
 
 // Ajoute les événements confirmés à la main (events-seed.js) que Supabase ne
 // renvoie pas encore — même titre ± 1 jour = doublon : on garde la ligne
@@ -171,6 +181,10 @@ function dropGenericTwins(events) {
   });
 }
 
+// Lignes de la base → épreuves prêtes à afficher.
+const assemble = (rows) => present(dropGenericTwins(absorbDuplicates(mergeSeed(rows))));
+if (SNAPSHOT) window.STT_EVENTS = assemble(clone(SNAPSHOT.events));
+
 async function loadData() {
   const headers = {
     apikey: SUPABASE_ANON_KEY,
@@ -181,6 +195,7 @@ async function loadData() {
   const articlesUrl = `${SUPABASE_URL}/rest/v1/press_articles?status=eq.published&order=published_at.desc.nullslast&limit=24&select=id,title,url,source_name,published_at,summary,image_url,sport_tags,mentions_tuffes`;
 
   let fromBase = [];
+  let loaded = false;
   try {
     let [evRes, artRes] = await Promise.all([
       fetch(eventsUrl(EVENT_COLUMNS_EXTENDED), { headers }),
@@ -195,12 +210,16 @@ async function loadData() {
     fromBase = await evRes.json();
     window.STT_ARTICLES = await artRes.json();
     if (window.STTFormat) window.STT_UPDATED_AT = window.STTFormat.latestUpdate(fromBase);
+    window.STT_BASE = { events: clone(fromBase), articles: window.STT_ARTICLES, updated_at: window.STT_UPDATED_AT };
+    loaded = true;
   } catch (err) {
-    window.STT_ERROR = err.message || 'Erreur de chargement';
+    // Avec la photo de la base, le calendrier reste complet : pas d'alerte.
+    if (!SNAPSHOT) window.STT_ERROR = err.message || 'Erreur de chargement';
     console.error('STT data load failed:', err);
   } finally {
-    // Même en cas d'erreur réseau, les événements confirmés restent affichés.
-    window.STT_EVENTS = present(dropGenericTwins(absorbDuplicates(mergeSeed(fromBase))));
+    // Même en cas d'erreur réseau, les événements confirmés restent affichés,
+    // et ceux de la photo de la base si elle existe.
+    if (loaded || !SNAPSHOT) window.STT_EVENTS = assemble(fromBase);
     window.STT_LOADING = false;
     window.dispatchEvent(new CustomEvent('stt-data-ready'));
   }
@@ -210,7 +229,7 @@ async function loadData() {
 window.sttReloadData = function () {
   window.STT_LOADING = true;
   window.STT_ERROR = null;
-  window.STT_UPDATED_AT = null;
+  if (!SNAPSHOT) window.STT_UPDATED_AT = null;
   window.dispatchEvent(new CustomEvent('stt-data-ready'));
   return loadData();
 };

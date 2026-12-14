@@ -2,13 +2,16 @@
   "name": "stadedestuffes-redesign",
   "version": "1.0.0",
   "private": true,
-  "description": "Build pipeline for the stadedestuffes.fr redesign — pre-compiles JSX to JS so the site is SEO-friendly and fast.",
+  "description": "Fabrication de stadedestuffes.fr : compile le JSX, puis pré-rend les pages (calendrier, pages d'épreuve, plan du site, agenda) pour qu'elles soient lisibles sans JavaScript.",
   "scripts": {
-    "build": "babel app.jsx articles.jsx venir.jsx mentions.jsx apropos.jsx shell.jsx tweaks-panel.jsx submit-event.jsx admin.jsx contact.jsx dialog.jsx --out-dir . --out-file-extension .js"
+    "build": "babel app.jsx articles.jsx venir.jsx mentions.jsx apropos.jsx stade.jsx introuvable.jsx shell.jsx submit-event.jsx admin.jsx contact.jsx dialog.jsx --out-dir . --out-file-extension .js && node build/vendor.mjs",
+    "prerender": "node build/prerender.mjs"
   },
   "devDependencies": {
     "@babel/cli": "^7.25.0",
     "@babel/core": "^7.25.0",
-    "@babel/preset-react": "^7.25.0"
+    "@babel/preset-react": "^7.25.0",
+    "react": "18.3.1",
+    "react-dom": "18.3.1"
   }
 }
