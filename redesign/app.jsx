@@ -149,24 +149,24 @@ function Disclaimer() {
 
 function Nav({ theme, onToggleTheme }) {
   return (
-    <nav className="nav">
+    <nav className="nav" aria-label="Navigation principale">
       <div className="brand">
         <span className="brand-name">Les Tuffes</span>
         <span className="brand-sub">Stade nordique · Prémanon</span>
       </div>
       <div className="nav-links">
-        <a className="nav-link active">Calendrier</a>
+        <a className="nav-link active" href="index.html" aria-current="page">Calendrier</a>
         <a className="nav-link" href="articles.html">Actualités</a>
         <a className="nav-link" href="venir-aux-tuffes.html">Venir aux Tuffes</a>
         <a className="nav-link" href="a-propos.html">À propos</a>
       </div>
       <div className="nav-right">
         <a className="btn-esf" href="https://www.esf-lesrousses.com/nordique/montagne-experiences/visite-stade-tuffes-raquettes/" target="_blank" rel="noopener">Visiter avec l'ESF</a>
-        <button className="icon-btn" onClick={onToggleTheme} aria-label="Changer le thème">
+        <button type="button" className="icon-btn" onClick={onToggleTheme} aria-label={theme === 'dark' ? 'Passer au thème clair' : 'Passer au thème sombre'}>
           {theme === 'dark' ? (
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
           ) : (
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
           )}
         </button>
       </div>
@@ -201,7 +201,7 @@ function Hero({ next, onSelect }) {
               {next.public_access === true && <span>· Public admis</span>}
               {next.has_catering === true && <span>· Restauration sur place</span>}
             </div>
-            <a className="hero-next-link" onClick={() => onSelect(next)} style={{ cursor: 'pointer' }}>Voir les détails →</a>
+            <button type="button" className="hero-next-link" onClick={() => onSelect(next)} aria-haspopup="dialog">Voir les détails →</button>
           </div>
         )}
       </div>
@@ -275,7 +275,7 @@ function EventRow({ ev, onClick }) {
   }
   const level = eventLevel(ev);
   return (
-    <div className={'event-row' + (ev.is_highlight ? ' highlight' : '')} onClick={onClick}>
+    <li className={'event-row' + (ev.is_highlight ? ' highlight' : '')}>
       <div className={'event-date' + (status === 'past' ? ' past' : '')}>
         {ev.date_tbd ? <span className="tbd">Date à confirmer</span> : dayDisplay}
         <span className="month">{MONTHS_SHORT[s.getMonth()]} {s.getFullYear()}</span>
@@ -286,7 +286,10 @@ function EventRow({ ev, onClick }) {
           <span className={'event-level lvl-' + LEVEL_SLUG[level]}>{level}</span>
         </div>
         {ev.is_highlight && <div className="event-flag">{highlightLabel(ev)}</div>}
-        <h3 className="event-title">{ev.title}</h3>
+        {/* Le bouton porte le titre ; son ::after couvre toute la ligne (styles.css). */}
+        <h3 className="event-title">
+          <button type="button" className="event-open" onClick={onClick} aria-haspopup="dialog">{ev.title}</button>
+        </h3>
         <div className="event-info">
           {ev.public_access === true && <span><span className="dot public"></span>Public admis</span>}
           {ev.public_access === false && <span><span className="dot restricted"></span>Accès restreint</span>}
@@ -295,8 +298,8 @@ function EventRow({ ev, onClick }) {
           {ev.notes && <span style={{ opacity: 0.7 }}>· {truncate(ev.notes, 120)}</span>}
         </div>
       </div>
-      <div className="event-arrow">→</div>
-    </div>
+      <div className="event-arrow" aria-hidden="true">→</div>
+    </li>
   );
 }
 
@@ -310,14 +313,17 @@ function Events({ events, filter, level, onSelect }) {
   const [openPast, setOpenPast] = useState(false);
   return (
     <>
-      <div className="events">
-        {upcoming.map(ev => <EventRow key={ev.id} ev={ev} onClick={() => onSelect(ev)} />)}
-        {upcoming.length === 0 && (
-          <div style={{ padding: '40px 0', textAlign: 'center', fontFamily: 'var(--serif)', color: 'var(--muted)', fontStyle: 'italic' }}>
-            Aucune compétition à venir pour cette sélection.
-          </div>
-        )}
-      </div>
+      <p className="sr-only" aria-live="polite">
+        {upcoming.length === 0 ? 'Aucune compétition à venir pour cette sélection.'
+          : `${upcoming.length} compétition${upcoming.length > 1 ? 's' : ''} à venir affichée${upcoming.length > 1 ? 's' : ''}.`}
+      </p>
+      {upcoming.length > 0 ? (
+        <ul className="events" role="list">
+          {upcoming.map(ev => <EventRow key={ev.id} ev={ev} onClick={() => onSelect(ev)} />)}
+        </ul>
+      ) : (
+        <p className="events-empty">Aucune compétition à venir pour cette sélection.</p>
+      )}
       {past.length > 0 && (
         <>
           <button
@@ -325,14 +331,15 @@ function Events({ events, filter, level, onSelect }) {
             className={'past-toggle' + (openPast ? ' open' : '')}
             onClick={() => setOpenPast(o => !o)}
             aria-expanded={openPast}
+            aria-controls="epreuves-passees"
           >
             <span>Compétitions passées · {past.length}</span>
-            <span className="chevron">⌄</span>
+            <span className="chevron" aria-hidden="true">⌄</span>
           </button>
           {openPast && (
-            <div className="events">
+            <ul className="events" role="list" id="epreuves-passees">
               {past.map(ev => <EventRow key={ev.id} ev={ev} onClick={() => onSelect(ev)} />)}
-            </div>
+            </ul>
           )}
         </>
       )}
@@ -476,7 +483,7 @@ function Footer() {
 }
 
 function EventModal({ event, onClose }) {
-  if (!event) return null;
+  if (!event || !window.STTDialog) return null;
   const level = eventLevel(event);
   const photo = eventPhoto(event);
   // Toutes les sources listées : source principale + sources ajoutées par la
@@ -486,11 +493,10 @@ function EventModal({ event, onClose }) {
     ...(Array.isArray(event.additional_sources) ? event.additional_sources : []),
   ].filter(s => s && (s.source_name || s.source_url));
   return (
-    <div className="overlay open" onClick={onClose}>
-      <div className="modal" onClick={e => e.stopPropagation()}>
+    <window.STTDialog onClose={onClose} labelledBy="fiche-titre">
         <div className="modal-photo has-photo">
           <img src={photo.small} alt={photo.alt} className="photo-img" />
-          <button className="modal-close" onClick={onClose}>×</button>
+          <window.STTCloseButton onClose={onClose} />
         </div>
         <div className="modal-body">
           <div className="modal-eyebrow">
@@ -498,7 +504,7 @@ function EventModal({ event, onClose }) {
             <span className={'event-level lvl-' + LEVEL_SLUG[level]}>{level}</span>
           </div>
           {event.is_highlight && <div className="event-flag modal-flag">{highlightLabel(event)}</div>}
-          <h3 className="modal-title">{event.title}</h3>
+          <h2 className="modal-title" id="fiche-titre">{event.title}</h2>
           <div className="modal-rows">
             <div className="modal-row"><div className="lbl">Dates</div><div className="val">{fmtRange(event)}</div></div>
             <div className="modal-row"><div className="lbl">Lieu</div><div className="val">Stade nordique des Tuffes — Prémanon, Jura</div></div>
@@ -540,8 +546,7 @@ function EventModal({ event, onClose }) {
             <p>⚠ Ce calendrier n'est pas officiel. Vérifiez auprès de l'organisateur avant de vous déplacer.</p>
           </div>
         </div>
-      </div>
-    </div>
+    </window.STTDialog>
   );
 }
 
@@ -593,12 +598,14 @@ function App() {
 
   return (
     <>
+      <a className="skip-link" href="#calendrier">Aller au calendrier</a>
       <Disclaimer />
       <Nav theme={tweaks.theme} onToggleTheme={toggleTheme} />
+      <main>
       <Hero next={next} onSelect={setSelected} />
       <Phare ev={phare} onSelect={setSelected} />
 
-      <section className="section" data-screen-label="Calendrier">
+      <section className="section" id="calendrier" tabIndex={-1} data-screen-label="Calendrier">
         <div className="section-head">
           <div>
             <div className="section-eyebrow">Calendrier · Saison {SEASON.short}</div>
@@ -657,7 +664,7 @@ function App() {
               une minute. Examen avant publication.
             </p>
           </div>
-          <button className="cta-annoncer-btn" onClick={() => window.openSubmitEvent()}>
+          <button type="button" className="cta-annoncer-btn" onClick={() => window.openSubmitEvent()} aria-haspopup="dialog">
             Annoncer un événement →
           </button>
         </div>
@@ -666,6 +673,7 @@ function App() {
       <NewsSection articles={articles} />
       <Venir />
       <Sponsor />
+      </main>
       <Footer />
 
       <EventModal event={selected} onClose={() => setSelected(null)} />

@@ -8,8 +8,27 @@
 //
 // Insert into Supabase events with status='pending' (RLS enforces this),
 // then sends a notification email via FormSubmit.
+//
+// La fenêtre, les champs et l'envoi viennent de dialog.jsx (chargé avant).
+
+// Filet de sécurité : une page HTML restée en cache (dix minutes sur GitHub
+// Pages) peut charger ce script sans la balise de dialog.js. On le charge alors
+// ici ; les fenêtres ne s'ouvrent que sur une action, il sera arrivé avant.
+if (!window.STTDialog) {
+  const late = document.createElement('script');
+  late.src = 'dialog.js';
+  document.head.appendChild(late);
+}
 
 const SPORT_OPTIONS = ['Ski de fond', 'Biathlon', 'Combiné nordique', 'Saut à ski', 'Para', 'Autre / Plusieurs'];
+
+const SUBMIT_EMPTY = {
+  title: '', date_start: '', date_end: '', sport: '',
+  public_access: '', has_catering: '', source_url: '', email: '', notes: '',
+  honeypot: '',
+};
+// Ordre des champs à l'écran : sert à placer le curseur sur la première erreur.
+const SUBMIT_ORDER = ['title', 'date_start', 'date_end', 'sport', 'source_url', 'email'];
 
 function radioToBool(v) {
   if (v === 'true') return true;
@@ -17,45 +36,87 @@ function radioToBool(v) {
   return null;
 }
 
+// « stationdesrousses.com/… » devient « https://stationdesrousses.com/… ».
+function normalizeUrl(value) {
+  const v = value.trim();
+  if (!v) return '';
+  return /^https?:\/\//i.test(v) ? v : 'https://' + v;
+}
+
+function validateSubmit(form) {
+  const errors = {};
+  if (!form.title.trim()) errors.title = 'Indiquez le nom de l\'événement.';
+  if (!form.date_start) errors.date_start = 'Indiquez la date de début.';
+  if (form.date_start && form.date_end && form.date_end < form.date_start) {
+    errors.date_end = 'La date de fin tombe avant la date de début. Corrigez l\'une des deux.';
+  }
+  if (!form.sport) errors.sport = 'Choisissez une discipline.';
+  if (form.source_url.trim()) {
+    let ok = false;
+    try { ok = new URL(normalizeUrl(form.source_url)).hostname.includes('.'); } catch (e) { ok = false; }
+    if (!ok) errors.source_url = 'Ce lien n\'est pas reconnu. Copiez l\'adresse complète de la page, par exemple https://www.ffs.fr/calendrier';
+  }
+  if (form.email.trim() && !window.STT_RE_EMAIL.test(form.email.trim())) {
+    errors.email = 'Cette adresse semble incomplète. Exemple : prenom@exemple.fr';
+  }
+  return errors;
+}
+
 function SubmitEventModal() {
   const [open, setOpen] = React.useState(false);
-  const [form, setForm] = React.useState({
-    title: '', date_start: '', date_end: '', sport: '',
-    public_access: '', has_catering: '', source_url: '', email: '', notes: '',
-    honeypot: '',
-  });
-  const [state, setState] = React.useState('idle');
-  const [error, setError] = React.useState('');
+  const [form, setForm] = React.useState(SUBMIT_EMPTY);
+  const [errors, setErrors] = React.useState({});
+  const [state, setState] = React.useState('idle'); // idle | sending | success | error
+  const [sendError, setSendError] = React.useState('');
+  const successRef = React.useRef(null);
+  const stateRef = React.useRef(state);
+  stateRef.current = state;
 
   React.useEffect(() => {
     const handler = () => {
-      setForm({
-        title: '', date_start: '', date_end: '', sport: '',
-        public_access: '', has_catering: '', source_url: '', email: '', notes: '',
-        honeypot: '',
-      });
-      setState('idle');
-      setError('');
+      // Une saisie interrompue (fenêtre fermée par mégarde) est retrouvée à la
+      // réouverture. On ne repart de zéro qu'après un envoi réussi.
+      if (stateRef.current === 'success') {
+        setForm(SUBMIT_EMPTY);
+        setErrors({});
+        setState('idle');
+        setSendError('');
+      }
       setOpen(true);
     };
     window.addEventListener('open-submit-event', handler);
     return () => window.removeEventListener('open-submit-event', handler);
   }, []);
 
-  if (!open) return null;
+  // Après l'envoi, le formulaire disparaît : on amène le clavier et le lecteur
+  // d'écran sur le message de confirmation.
+  React.useEffect(() => {
+    if (state === 'success' && successRef.current) successRef.current.focus();
+  }, [state]);
+
+  if (!open || !window.STTDialog) return null;
 
   const close = () => setOpen(false);
-  const set = (k) => (e) => setForm(f => ({ ...f, [k]: e.target.value }));
+  const set = (k) => (e) => {
+    const value = e.target.value;
+    setForm(f => ({ ...f, [k]: value }));
+    setErrors(errs => (errs[k] ? { ...errs, [k]: undefined } : errs));
+  };
+  const dirty = Object.keys(SUBMIT_EMPTY).some(k => form[k] !== '');
 
   async function submit(e) {
     e.preventDefault();
+    if (state === 'sending') return;
     if (form.honeypot) return;
-    if (!form.title.trim() || !form.sport || !form.date_start) {
-      setError('Merci de remplir le nom, la discipline et la date de début.');
+
+    const found = validateSubmit(form);
+    setErrors(found);
+    if (Object.keys(found).length > 0) {
+      window.sttFocusFirstError(found, SUBMIT_ORDER, 'annonce-');
       return;
     }
     setState('sending');
-    setError('');
+    setSendError('');
 
     const cfg = window.STT_CONFIG;
     const payload = {
@@ -65,14 +126,14 @@ function SubmitEventModal() {
       date_end:      form.date_end || null,
       public_access: radioToBool(form.public_access),
       has_catering:  radioToBool(form.has_catering),
-      source_url:    form.source_url.trim() || null,
+      source_url:    normalizeUrl(form.source_url) || null,
       notes:         form.notes.trim() || null,
       source_name:   'Communauté',
       status:        'pending',
     };
 
     try {
-      const supRes = await fetch(`${cfg.SUPABASE_URL}/rest/v1/events`, {
+      await window.sttSend(`${cfg.SUPABASE_URL}/rest/v1/events`, {
         method: 'POST',
         headers: {
           apikey: cfg.SUPABASE_ANON_KEY,
@@ -82,7 +143,6 @@ function SubmitEventModal() {
         },
         body: JSON.stringify(payload),
       });
-      if (!supRes.ok) throw new Error(`Supabase HTTP ${supRes.status}`);
 
       // Notification email — best-effort, mais on log si ça échoue pour
       // pouvoir détecter une notif manquée. La soumission Supabase est OK
@@ -101,116 +161,114 @@ function SubmitEventModal() {
           'Restauration':  payload.has_catering === true ? 'Oui' : payload.has_catering === false ? 'Non' : 'Inconnu',
           'Source':        payload.source_url || '—',
           'Notes':         payload.notes || '—',
-          'Email contact': form.email || '—',
+          'Email contact': form.email.trim() || '—',
         }),
       })
         .then((r) => { if (!r.ok) console.warn('FormSubmit notif HTTP', r.status, '— check admin.html pour la soumission brute'); })
-        .catch((e) => { console.warn('FormSubmit notif fetch failed:', e?.message, '— check admin.html pour la soumission brute'); });
+        .catch((err) => { console.warn('FormSubmit notif fetch failed:', err?.message, '— check admin.html pour la soumission brute'); });
 
       setState('success');
     } catch (err) {
       setState('error');
-      setError(err.message || 'Erreur inconnue');
+      setSendError(err.message);
     }
   }
 
+  const Field = window.STTField;
+
   return (
-    <div className="overlay open" onClick={close} role="dialog" aria-modal="true" aria-label="Annoncer un événement">
-      <div className="modal submit-modal" onClick={e => e.stopPropagation()}>
-        <button type="button" className="modal-close submit-close" onClick={close} aria-label="Fermer">×</button>
+    <window.STTDialog onClose={close} labelledBy="annonce-titre" className="submit-modal" backdropClose={!dirty || state === 'success'}>
+      <window.STTCloseButton onClose={close} className="submit-close" />
 
-        <div className="submit-body">
-          {state === 'success' ? (
-            <div className="submit-success">
-              <div className="modal-eyebrow">Merci !</div>
-              <h3 className="modal-title">Proposition <em>envoyée</em></h3>
-              <p>Votre événement a été ajouté à la file de validation. Il sera examiné rapidement avant publication.</p>
-              <button className="sponsor-cta" onClick={close} style={{ marginTop: 24, alignSelf: 'flex-start' }}>Fermer</button>
+      <div className="submit-body">
+        {state === 'success' ? (
+          <div className="submit-success" role="status">
+            <div className="modal-eyebrow">Merci !</div>
+            <h2 className="modal-title" id="annonce-titre" tabIndex={-1} ref={successRef}>Proposition <em>envoyée</em></h2>
+            <p>Votre événement a été ajouté à la file de validation. Il sera examiné rapidement avant publication.</p>
+            <button type="button" className="sponsor-cta" onClick={close} style={{ marginTop: 24, alignSelf: 'flex-start' }}>Fermer</button>
+          </div>
+        ) : (
+          <form onSubmit={submit} noValidate>
+            <div className="modal-eyebrow">Contribution communautaire</div>
+            <h2 className="modal-title" id="annonce-titre">Annoncer un <em>événement</em></h2>
+            <p className="submit-intro">
+              Les informations seront examinées par un modérateur avant publication sur le calendrier public.
+              Les champs marqués <span className="req" aria-hidden="true">*</span><span className="sr-only">d'un astérisque</span> sont obligatoires.
+            </p>
+
+            <input type="text" tabIndex="-1" autoComplete="off" aria-hidden="true"
+              value={form.honeypot} onChange={set('honeypot')}
+              style={{ position: 'absolute', left: -9999, width: 1, height: 1, opacity: 0 }} />
+
+            <Field id="annonce-title" label="Nom de l'événement" required error={errors.title}>
+              {(p) => <input {...p} type="text" data-autofocus value={form.title} onChange={set('title')} maxLength={255} placeholder="ex. Coupe de France FFS — Sprint" />}
+            </Field>
+
+            <div className="fld-row">
+              <Field id="annonce-date_start" label="Date de début" required error={errors.date_start}>
+                {(p) => <input {...p} type="date" value={form.date_start} onChange={set('date_start')} />}
+              </Field>
+              <Field id="annonce-date_end" label="Date de fin" error={errors.date_end}>
+                {(p) => <input {...p} type="date" value={form.date_end} onChange={set('date_end')} min={form.date_start || undefined} />}
+              </Field>
             </div>
-          ) : (
-            <form onSubmit={submit} noValidate>
-              <div className="modal-eyebrow">Contribution communautaire</div>
-              <h3 className="modal-title">Annoncer un <em>événement</em></h3>
-              <p style={{ fontFamily: 'var(--sans)', fontSize: 14, color: 'var(--muted)', marginBottom: 24 }}>
-                Les informations seront examinées par un modérateur avant publication sur le calendrier public.
-              </p>
 
-              <input type="text" tabIndex="-1" autoComplete="off" aria-hidden="true"
-                value={form.honeypot} onChange={set('honeypot')}
-                style={{ position: 'absolute', left: -9999, width: 1, height: 1, opacity: 0 }} />
-
-              <div className="fld">
-                <label>Nom de l'événement <span className="req">*</span></label>
-                <input type="text" value={form.title} onChange={set('title')} placeholder="ex. Coupe de France FFS — Sprint" required />
-              </div>
-
-              <div className="fld-row">
-                <div className="fld">
-                  <label>Date de début <span className="req">*</span></label>
-                  <input type="date" value={form.date_start} onChange={set('date_start')} required />
-                </div>
-                <div className="fld">
-                  <label>Date de fin</label>
-                  <input type="date" value={form.date_end} onChange={set('date_end')} />
-                </div>
-              </div>
-
-              <div className="fld">
-                <label>Discipline <span className="req">*</span></label>
-                <select value={form.sport} onChange={set('sport')} required>
+            <Field id="annonce-sport" label="Discipline" required error={errors.sport}>
+              {(p) => (
+                <select {...p} value={form.sport} onChange={set('sport')}>
                   <option value="">— Sélectionner —</option>
                   {SPORT_OPTIONS.map(s => <option key={s} value={s}>{s}</option>)}
                 </select>
-              </div>
+              )}
+            </Field>
 
-              <div className="fld-row">
-                <div className="fld">
-                  <label>Ouverture au public</label>
-                  <select value={form.public_access} onChange={set('public_access')}>
+            <div className="fld-row">
+              <Field id="annonce-public_access" label="Ouverture au public">
+                {(p) => (
+                  <select {...p} value={form.public_access} onChange={set('public_access')}>
                     <option value="">— Inconnu —</option>
                     <option value="true">Oui, public admis</option>
                     <option value="false">Non, accès restreint</option>
                   </select>
-                </div>
-                <div className="fld">
-                  <label>Restauration sur place</label>
-                  <select value={form.has_catering} onChange={set('has_catering')}>
+                )}
+              </Field>
+              <Field id="annonce-has_catering" label="Restauration sur place">
+                {(p) => (
+                  <select {...p} value={form.has_catering} onChange={set('has_catering')}>
                     <option value="">— Inconnu —</option>
                     <option value="true">Oui</option>
                     <option value="false">Non</option>
                   </select>
-                </div>
-              </div>
+                )}
+              </Field>
+            </div>
 
-              <div className="fld">
-                <label>Lien web (source officielle)</label>
-                <input type="url" value={form.source_url} onChange={set('source_url')} placeholder="https://…" />
-              </div>
+            <Field id="annonce-source_url" label="Lien web (source officielle)" error={errors.source_url}>
+              {(p) => <input {...p} type="url" inputMode="url" autoComplete="url" value={form.source_url} onChange={set('source_url')} maxLength={500} placeholder="https://…" />}
+            </Field>
 
-              <div className="fld">
-                <label>Votre adresse e-mail</label>
-                <input type="email" value={form.email} onChange={set('email')} placeholder="votre@email.fr" />
-                <span className="fld-hint">Pour qu'on vous recontacte si besoin. Ne sera jamais visible sur le site.</span>
-              </div>
+            <Field id="annonce-email" label="Votre adresse e-mail" error={errors.email}
+              hint="Pour qu'on vous recontacte si besoin. Ne sera jamais visible sur le site.">
+              {(p) => <input {...p} type="email" autoComplete="email" value={form.email} onChange={set('email')} maxLength={254} placeholder="votre@email.fr" />}
+            </Field>
 
-              <div className="fld">
-                <label>Autres informations</label>
-                <textarea rows="3" value={form.notes} onChange={set('notes')} placeholder="Horaires, inscriptions, remarques…" />
-              </div>
+            <Field id="annonce-notes" label="Autres informations">
+              {(p) => <textarea {...p} rows="3" value={form.notes} onChange={set('notes')} maxLength={2000} placeholder="Horaires, inscriptions, remarques…" />}
+            </Field>
 
-              {error && <div className="fld-error">{error}</div>}
+            {sendError && <div className="fld-error" role="alert">{sendError}</div>}
 
-              <div className="fld-actions">
-                <button type="button" className="filter-btn" onClick={close}>Annuler</button>
-                <button type="submit" className="sponsor-cta" disabled={state === 'sending'}>
-                  {state === 'sending' ? 'Envoi…' : 'Envoyer →'}
-                </button>
-              </div>
-            </form>
-          )}
-        </div>
+            <div className="fld-actions">
+              <button type="button" className="filter-btn" onClick={close}>Annuler</button>
+              <button type="submit" className="sponsor-cta" aria-disabled={state === 'sending' || undefined}>
+                {state === 'sending' ? 'Envoi…' : 'Envoyer →'}
+              </button>
+            </div>
+          </form>
+        )}
       </div>
-    </div>
+    </window.STTDialog>
   );
 }
 

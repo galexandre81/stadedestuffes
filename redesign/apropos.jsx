@@ -3,8 +3,10 @@
 function AProposPage() {
   return (
     <>
+      <window.SkipLink />
       <window.Disclaimer />
       <window.Nav active="apropos" />
+      <main id="contenu" tabIndex={-1}>
 
       <section className="page-hero">
         <div className="page-hero-eyebrow">À propos du site</div>
@@ -86,6 +88,7 @@ function AProposPage() {
         </p>
       </article>
 
+      </main>
       <window.Footer />
     </>
   );

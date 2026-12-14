@@ -70,8 +70,10 @@ function ArticlesPage() {
 
   return (
     <>
+      <window.SkipLink />
       <window.Disclaimer />
       <window.Nav active="articles" />
+      <main id="contenu" tabIndex={-1}>
 
       <section className="page-hero">
         <div className="page-hero-eyebrow">Actualités · Veille presse</div>
@@ -86,15 +88,15 @@ function ArticlesPage() {
       <section className="section">
         <div className="filters">
           {DISCIPLINES.map(d => (
-            <button key={d.key} className={'filter-btn' + (discipline === d.key ? ' active' : '')} onClick={() => setDiscipline(d.key)}>{d.label}</button>
+            <button key={d.key} type="button" className={'filter-btn' + (discipline === d.key ? ' active' : '')} aria-pressed={discipline === d.key} onClick={() => setDiscipline(d.key)}>{d.label}</button>
           ))}
-          <button className={'filter-btn' + (tuffesOnly ? ' active' : '')} onClick={() => setTuffesOnly(t => !t)}>Tuffes uniquement</button>
+          <button type="button" className={'filter-btn' + (tuffesOnly ? ' active' : '')} aria-pressed={tuffesOnly} onClick={() => setTuffesOnly(t => !t)}>Tuffes uniquement</button>
         </div>
 
         {sources.length > 2 && (
           <div className="filters" style={{ marginBottom: 32 }}>
             {sources.map(s => (
-              <button key={s} className={'filter-btn' + (source === s ? ' active' : '')} onClick={() => setSource(s)}>
+              <button key={s} type="button" className={'filter-btn' + (source === s ? ' active' : '')} aria-pressed={source === s} onClick={() => setSource(s)}>
                 {s === 'all' ? 'Toutes sources' : s}
               </button>
             ))}
@@ -112,6 +114,7 @@ function ArticlesPage() {
         )}
       </section>
 
+      </main>
       <window.Footer />
     </>
   );

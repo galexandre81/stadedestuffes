@@ -46,6 +46,8 @@ function FAQItem({ q, a }) {
   return (
     <li style={{ display: 'block', padding: 0 }}>
       <button
+        type="button"
+        aria-expanded={open}
         onClick={() => setOpen(o => !o)}
         style={{
           display: 'flex', justifyContent: 'space-between', alignItems: 'center',
@@ -55,7 +57,7 @@ function FAQItem({ q, a }) {
         }}
       >
         <span>{q}</span>
-        <span style={{ color: 'var(--accent)', fontFamily: 'var(--display)', fontSize: 24, transform: open ? 'rotate(45deg)' : 'none', transition: 'transform .2s' }}>+</span>
+        <span aria-hidden="true" style={{ color: 'var(--accent)', fontFamily: 'var(--display)', fontSize: 24, transform: open ? 'rotate(45deg)' : 'none', transition: 'transform .2s' }}>+</span>
       </button>
       {open && (
         <p style={{ padding: '0 0 24px', fontFamily: 'var(--sans)', fontSize: 15, lineHeight: 1.65, color: 'var(--text-2)', fontWeight: 300, maxWidth: 720 }}>
@@ -69,8 +71,10 @@ function FAQItem({ q, a }) {
 function VenirPage() {
   return (
     <>
+      <window.SkipLink />
       <window.Disclaimer />
       <window.Nav active="venir" />
+      <main id="contenu" tabIndex={-1}>
 
       <section className="page-hero">
         <div className="page-hero-eyebrow">Infos pratiques · Saison 2026–27</div>
@@ -243,6 +247,7 @@ function VenirPage() {
         </ul>
       </section>
 
+      </main>
       <window.Footer />
     </>
   );

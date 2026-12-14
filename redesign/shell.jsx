@@ -10,6 +10,10 @@ window.fmtArticleDate = function (s) {
   return `${d.getDate()} ${MONTHS_LONG_SHELL[d.getMonth()]} ${d.getFullYear()}`;
 };
 
+window.SkipLink = function () {
+  return <a className="skip-link" href="#contenu">Aller au contenu</a>;
+};
+
 window.Disclaimer = function () {
   return (
     <div className="disclaimer">
@@ -21,10 +25,10 @@ window.Disclaimer = function () {
 
 window.Nav = function ({ active }) {
   const link = (key, href, label) => (
-    <a className={'nav-link' + (active === key ? ' active' : '')} href={href}>{label}</a>
+    <a className={'nav-link' + (active === key ? ' active' : '')} href={href} aria-current={active === key ? 'page' : undefined}>{label}</a>
   );
   return (
-    <nav className="nav">
+    <nav className="nav" aria-label="Navigation principale">
       <div className="brand">
         <a href="index.html" style={{ display: 'flex', alignItems: 'baseline', gap: 12 }}>
           <span className="brand-name">Les Tuffes</span>
