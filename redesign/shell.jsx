@@ -10,6 +10,56 @@ window.fmtArticleDate = function (s) {
   return `${d.getDate()} ${MONTHS_LONG_SHELL[d.getMonth()]} ${d.getFullYear()}`;
 };
 
+// Thème clair ou sombre. Même clé de stockage que l'accueil (tweaks-panel.jsx) :
+// le choix suit le visiteur de page en page. Chaque page l'applique déjà dans
+// son <head>, avant l'affichage ; on le refait ici pour une page servie depuis
+// un cache plus ancien que ce script.
+const THEME_KEY_SHELL = 'stt.tweaks';
+function storedThemeShell() {
+  try {
+    const t = JSON.parse(localStorage.getItem(THEME_KEY_SHELL) || '{}').theme;
+    return t === 'dark' || t === 'light' ? t : null;
+  } catch (e) { return null; }
+}
+(function () {
+  const t = storedThemeShell();
+  if (t) document.documentElement.setAttribute('data-theme', t);
+})();
+
+window.ThemeToggle = function () {
+  const current = () => (document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light');
+  const [theme, setTheme] = React.useState(current);
+  React.useEffect(() => {
+    // Un autre onglet a changé le thème : cet onglet suit.
+    const onStorage = (e) => {
+      if (e.key !== THEME_KEY_SHELL) return;
+      const t = storedThemeShell() || 'light';
+      document.documentElement.setAttribute('data-theme', t);
+      setTheme(t);
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, []);
+  const toggle = () => {
+    const next = theme === 'dark' ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-theme', next);
+    try {
+      const stored = JSON.parse(localStorage.getItem(THEME_KEY_SHELL) || '{}');
+      localStorage.setItem(THEME_KEY_SHELL, JSON.stringify({ ...stored, theme: next }));
+    } catch (e) { /* stockage refusé : le thème vaut pour cette page seulement */ }
+    setTheme(next);
+  };
+  return (
+    <button type="button" className="icon-btn" onClick={toggle} aria-label={theme === 'dark' ? 'Passer au thème clair' : 'Passer au thème sombre'}>
+      {theme === 'dark' ? (
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+      ) : (
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+      )}
+    </button>
+  );
+};
+
 window.SkipLink = function () {
   return <a className="skip-link" href="#contenu">Aller au contenu</a>;
 };
@@ -43,6 +93,7 @@ window.Nav = function ({ active }) {
       </div>
       <div className="nav-right">
         <a className="btn-esf" href="https://www.esf-lesrousses.com/nordique/montagne-experiences/visite-stade-tuffes-raquettes/" target="_blank" rel="noopener">Visiter avec l'ESF</a>
+        <window.ThemeToggle />
       </div>
     </nav>
   );
