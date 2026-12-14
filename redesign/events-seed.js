@@ -96,21 +96,25 @@ window.STT_SEED_EVENTS = [
     source_url: 'https://www.ski-nordique.net/biathlon-decouvrez-le-calendrier-des-epreuves-nationales-pour-la-saison-2026-2027.6749329-72348.html',
   },
   {
-    // « Janvier 2027 » et départ aux Tuffes sont confirmés, le jour ne l'est pas :
-    // date_tbd affiche « date à confirmer » au lieu d'un jour inventé, et
-    // date_start pointe la fin du mois pour que l'épreuve reste « à venir »
-    // pendant tout janvier.
+    // Dates publiées par La Transju' le 10.12.2026 : nouveau format sur trois
+    // jours. Les courses chronométrées ont lieu le mercredi après-midi ; le
+    // mardi et le jeudi sont réservés aux écoles.
     id: 'seed-transju-jeunes-2027',
     title: "La Transju'Jeunes",
     sport: 'Ski de fond',
-    date_start: '2027-01-31',
-    date_end: null,
-    date_tbd: true,
+    date_start: '2027-01-19',
+    date_end: '2027-01-21',
+    date_tbd: false,
     level: 'Régional',
     organizer: "La Transju' / Trans'Organisation",
     public_access: true,
-    notes: "Course jeunes au départ du stade nordique des Tuffes, environ 2 000 participants annoncés. Mois et lieu confirmés, jour exact encore non publié par l'organisation.",
-    source_name: "La Transju' — Transju'Jeunes",
-    source_url: 'https://www.latransju.com/la-transjeunes/',
+    notes: "Nouveau format sur trois jours au stade des Tuffes. Mercredi 20 janvier après-midi : courses chronométrées pour les jeunes nés entre 2008 et 2017. Mardi 19 et jeudi 21 : journées réservées aux écoles, avec ateliers d'initiation au ski de fond.",
+    programme: [
+      { date: '2027-01-19', label: "Transju' des écoles, réservée aux écoles" },
+      { date: '2027-01-20', label: "Courses chronométrées, l'après-midi" },
+      { date: '2027-01-21', label: "Transju' des écoles, réservée aux écoles" },
+    ],
+    source_name: "La Transju' — Transju'Jeunes 2027",
+    source_url: 'https://www.latransju.com/actualites/la-transjujeunes-2027-un-nouveau-format-sur-trois-jours/',
   },
 ];

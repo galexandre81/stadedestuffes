@@ -123,6 +123,25 @@ function fmtDay(s) {
   return `${DAYS_LONG[d.getDay()]} ${d.getDate() === 1 ? '1er' : d.getDate()} ${MONTHS_LONG[d.getMonth()]}`;
 }
 
+// « 2026-12-08T05:22:14+00:00 » → « 8 décembre 2026 ».
+function fmtStamp(iso) {
+  const d = iso ? new Date(iso) : null;
+  if (!d || isNaN(d)) return '';
+  return `${d.getDate() === 1 ? '1er' : d.getDate()} ${MONTHS_LONG[d.getMonth()]} ${d.getFullYear()}`;
+}
+
+// Résumé d'une ligne : seulement une vraie phrase, coupée entre deux mots.
+function rowNote(ev) {
+  if (ev.notes_kind !== 'texte') return '';
+  return window.STTFormat ? window.STTFormat.shorten(ev.notes_text, 150) : truncate(ev.notes_text, 150);
+}
+
+const DEFAULT_VENUE = 'Stade nordique des Tuffes — Prémanon, Jura';
+
+function matchesFilters(ev, filter, level) {
+  return (filter === 'all' || ev.sport === filter) && (level === 'all' || eventLevel(ev) === level);
+}
+
 function truncate(text, max) {
   if (!text || text.length <= max) return text;
   return text.slice(0, text.lastIndexOf(' ', max) > 0 ? text.lastIndexOf(' ', max) : max).trim() + '…';
@@ -295,19 +314,18 @@ function EventRow({ ev, onClick }) {
           {ev.public_access === false && <span><span className="dot restricted"></span>Accès restreint</span>}
           {ev.has_catering === true && <span>Restauration</span>}
           {ev.organizer && <span>Org. {ev.organizer}</span>}
-          {ev.notes && <span style={{ opacity: 0.7 }}>· {truncate(ev.notes, 120)}</span>}
+          {ev.venue_note && <span>Lieu : {ev.venue_note}</span>}
         </div>
+        {rowNote(ev) && <p className="event-note">{rowNote(ev)}</p>}
       </div>
       <div className="event-arrow" aria-hidden="true">→</div>
     </li>
   );
 }
 
-function Events({ events, filter, level, onSelect }) {
-  const filtered = events.filter(e =>
-    (filter === 'all' || e.sport === filter) &&
-    (level === 'all' || eventLevel(e) === level)
-  );
+function Events({ events, filter, level, onSelect, onReset }) {
+  const filtered = events.filter(e => matchesFilters(e, filter, level));
+  const filtering = filter !== 'all' || level !== 'all';
   const upcoming = filtered.filter(e => dateStatus(e) !== 'past').sort((a, b) => new Date(a.date_start) - new Date(b.date_start));
   const past = filtered.filter(e => dateStatus(e) === 'past').sort((a, b) => new Date(b.date_start) - new Date(a.date_start));
   const [openPast, setOpenPast] = useState(false);
@@ -322,7 +340,16 @@ function Events({ events, filter, level, onSelect }) {
           {upcoming.map(ev => <EventRow key={ev.id} ev={ev} onClick={() => onSelect(ev)} />)}
         </ul>
       ) : (
-        <p className="events-empty">Aucune compétition à venir pour cette sélection.</p>
+        <div className="events-empty">
+          <p>
+            {filtering ? 'Aucune compétition à venir pour cette sélection.'
+              : window.STT_LOADING ? 'Chargement du calendrier…'
+              : 'Aucune compétition à venir n\'est annoncée pour le moment.'}
+          </p>
+          {filtering && (
+            <button type="button" className="filter-btn" onClick={onReset}>Afficher toutes les compétitions</button>
+          )}
+        </div>
       )}
       {past.length > 0 && (
         <>
@@ -349,6 +376,8 @@ function Events({ events, filter, level, onSelect }) {
 
 function NewsSection({ articles }) {
   const visible = articles.slice(0, 4);
+  // Rien à montrer (base injoignable ou aucun article) : pas de rubrique vide.
+  if (visible.length === 0 && !window.STT_LOADING) return null;
   return (
     <section className="section">
       <div className="section-head">
@@ -360,6 +389,7 @@ function NewsSection({ articles }) {
           Articles agrégés depuis NordicMag, FFS,<br/>Ski-Nordique et clubs locaux
         </div>
       </div>
+      {visible.length === 0 && <p className="events-empty" role="status">Chargement des articles…</p>}
       <div className="news-grid">
         {visible.map((a) => {
           const Tag = a.url ? 'a' : 'div';
@@ -489,7 +519,7 @@ function EventModal({ event, onClose }) {
   // Toutes les sources listées : source principale + sources ajoutées par la
   // fusion de doublons côté scraper (additional_sources).
   const sources = [
-    { source_name: event.source_name, source_url: event.source_url },
+    { source_name: event.source_label || event.source_name, source_url: event.source_url },
     ...(Array.isArray(event.additional_sources) ? event.additional_sources : []),
   ].filter(s => s && (s.source_name || s.source_url));
   return (
@@ -507,12 +537,25 @@ function EventModal({ event, onClose }) {
           <h2 className="modal-title" id="fiche-titre">{event.title}</h2>
           <div className="modal-rows">
             <div className="modal-row"><div className="lbl">Dates</div><div className="val">{fmtRange(event)}</div></div>
-            <div className="modal-row"><div className="lbl">Lieu</div><div className="val">Stade nordique des Tuffes — Prémanon, Jura</div></div>
+            <div className="modal-row"><div className="lbl">Lieu</div><div className="val">{event.venue_note ? `${event.venue_note} (lieu indiqué par le calendrier fédéral)` : DEFAULT_VENUE}</div></div>
             <div className="modal-row"><div className="lbl">Niveau</div><div className="val">{level}</div></div>
             {event.organizer && <div className="modal-row"><div className="lbl">Organisation</div><div className="val">{event.organizer}</div></div>}
             <div className="modal-row"><div className="lbl">Public</div><div className="val">{event.public_access === true ? 'Admis · accès libre' : event.public_access === false ? 'Restreint · sur invitation' : 'À confirmer'}</div></div>
             <div className="modal-row"><div className="lbl">Restauration</div><div className="val">{event.has_catering === true ? 'Sur place' : event.has_catering === false ? 'Aucune' : 'À confirmer'}</div></div>
-            {event.notes && <div className="modal-row"><div className="lbl">Type d'épreuve</div><div className="val">{event.notes}</div></div>}
+            {Array.isArray(event.programme) && event.programme.length > 0 && (
+              <div className="modal-row">
+                <div className="lbl">Programme</div>
+                <div className="val">
+                  <ul className="modal-programme">
+                    {event.programme.map(p => <li key={p.date}><span>{fmtDay(p.date)}</span> {p.label}</li>)}
+                  </ul>
+                </div>
+              </div>
+            )}
+            {event.notes_kind === 'texte' && <div className="modal-row"><div className="lbl">À savoir</div><div className="val">{event.notes_text}</div></div>}
+            {event.notes_kind === 'code' && <div className="modal-row"><div className="lbl">Type d'épreuve</div><div className="val">{event.notes_text}</div></div>}
+            {event.notes_kind === 'brut' && <div className="modal-row"><div className="lbl">Extrait de la source</div><div className="val modal-raw">{event.notes_text}</div></div>}
+            {event.notes_kind === undefined && event.notes && <div className="modal-row"><div className="lbl">À savoir</div><div className="val">{event.notes}</div></div>}
           </div>
           <div className="modal-source">
             <div style={{ marginBottom: 8 }}>
@@ -531,15 +574,21 @@ function EventModal({ event, onClose }) {
                     </React.Fragment>
                   ))}.
                 </p>
+                {/* Le lien mène à la source de l'information. Seul l'événement phare
+                    pointe vers le site de l'organisation, avec la billetterie. */}
                 <a className="modal-cta" href={event.source_url} target="_blank" rel="noopener">
-                  Infos pratiques & billetterie →
+                  {event.is_highlight ? 'Infos pratiques et billetterie' : 'Ouvrir la page source'} →
+                  <span className="sr-only"> (nouvel onglet)</span>
                 </a>
               </>
             ) : (
               <p style={{ marginBottom: 8 }}>
-                Information : {event.source_name || 'Communauté'}.
-                {event.notes && event.notes.startsWith('FFS') && (
-                  <> Calendrier officiel FFS : <a href="https://www.ffs.fr/calendrier" target="_blank" rel="noopener" style={{ color: 'var(--accent)', borderBottom: '1px solid var(--accent)', fontStyle: 'normal' }}>ffs.fr/calendrier</a>.</>
+                {/FFS/i.test(event.source_name || '') ? (
+                  <>Information reprise du <a href="https://www.ffs.fr/calendrier" target="_blank" rel="noopener" style={{ color: 'var(--accent)', borderBottom: '1px solid var(--accent)', fontStyle: 'normal' }}>calendrier de la FFS</a>.</>
+                ) : event.source_name ? (
+                  <>Information reprise de : {event.source_label || event.source_name}.</>
+                ) : (
+                  <>Information transmise par un visiteur du site.</>
                 )}
               </p>
             )}
@@ -564,13 +613,12 @@ function App() {
   }, [tweaks.theme]);
 
   useEffect(() => {
+    // L'écoute reste en place : « Réessayer » relance un chargement plus tard.
     const handler = () => forceRender();
-    if (window.STT_LOADING) {
-      window.addEventListener('stt-data-ready', handler);
-      return () => window.removeEventListener('stt-data-ready', handler);
-    }
-    // Data already arrived before this effect ran — force a render to read it.
+    window.addEventListener('stt-data-ready', handler);
+    // Les données ont pu arriver avant cet effet : on relit une fois.
     forceRender();
+    return () => window.removeEventListener('stt-data-ready', handler);
   }, []);
 
   // Ouvre le modal de soumission si l'URL est /#annoncer (depuis n'importe quelle page)
@@ -591,6 +639,10 @@ function App() {
   const upcoming = events.filter(e => dateStatus(e) !== 'past').sort((a, b) => new Date(a.date_start) - new Date(b.date_start));
   const next = upcoming[0];
   const phare = upcoming.find(e => e.is_highlight);
+  const shown = upcoming.filter(e => matchesFilters(e, filter, level)).length;
+  const filtering = filter !== 'all' || level !== 'all';
+  const resetFilters = () => { setFilter('all'); setLevel('all'); };
+  const plural = (n) => (n > 1 ? 's' : '');
 
   const toggleTheme = () => setTweak('theme', tweaks.theme === 'light' ? 'dark' : 'light');
 
@@ -612,8 +664,13 @@ function App() {
             <h2 className="section-title">Les <em>compétitions</em><br/>aux Tuffes</h2>
           </div>
           <div className="section-meta">
-            {upcoming.length} épreuve{upcoming.length > 1 ? 's' : ''} à venir<br/>
-            Dernière mise à jour : aujourd'hui
+            {filtering
+              ? `${shown} épreuve${plural(shown)} sur ${upcoming.length} à venir`
+              : `${upcoming.length} épreuve${plural(upcoming.length)} à venir`}
+            <br/>
+            {window.STT_LOADING ? 'Chargement du calendrier complet…'
+              : window.STT_UPDATED_AT ? `Dernière modification : ${fmtStamp(window.STT_UPDATED_AT)}`
+              : 'Épreuves confirmées à la main'}
           </div>
         </div>
         <div className="filter-groups">
@@ -646,13 +703,27 @@ function App() {
             </div>
           </div>
         </div>
-        {window.STT_ERROR && (
-          <div className="fld-error" style={{ marginBottom: 24 }}>
-            Impossible de charger le calendrier complet depuis Supabase ({window.STT_ERROR}).
-            Seuls les événements confirmés à la main sont affichés — rechargez la page pour réessayer.
+        <details className="filter-help">
+          <summary>Que veulent dire les niveaux et les disciplines ?</summary>
+          <dl>
+            <div><dt>International</dt><dd>Épreuves des calendriers FIS ou IBU : Coupe du monde, coupes continentales.</dd></div>
+            <div><dt>National</dt><dd>Circuits et championnats de la Fédération française de ski, comme le SAMSE National Tour.</dd></div>
+            <div><dt>Régional</dt><dd>Courses du comité du Massif jurassien et des clubs.</dd></div>
+            <div><dt>Autre</dt><dd>Entraînements de club, colloques, journées portes ouvertes : pas de niveau de compétition.</dd></div>
+            <div><dt>Combiné</dt><dd>Combiné nordique : un concours de saut à ski suivi d'une course de ski de fond.</dd></div>
+            <div><dt>Para</dt><dd>Para ski nordique et para biathlon.</dd></div>
+          </dl>
+        </details>
+        {window.STT_ERROR && !window.STT_LOADING && (
+          <div className="fld-error load-error" role="status">
+            <p>
+              Le calendrier complet n'a pas pu être chargé. En attendant, seules les épreuves
+              confirmées à la main sont affichées.
+            </p>
+            <button type="button" className="filter-btn" onClick={() => window.sttReloadData && window.sttReloadData()}>Réessayer</button>
           </div>
         )}
-        <Events events={events} filter={filter} level={level} onSelect={setSelected} />
+        <Events events={events} filter={filter} level={level} onSelect={setSelected} onReset={resetFilters} />
 
         <div className="cta-annoncer">
           <div className="cta-annoncer-content">

@@ -41,12 +41,11 @@ function ArticleCard({ a }) {
 function ArticlesPage() {
   const [, forceRender] = React.useReducer(x => x + 1, 0);
   React.useEffect(() => {
+    // L'écoute reste en place : « Réessayer » relance un chargement plus tard.
     const handler = () => forceRender();
-    if (window.STT_LOADING) {
-      window.addEventListener('stt-data-ready', handler);
-      return () => window.removeEventListener('stt-data-ready', handler);
-    }
+    window.addEventListener('stt-data-ready', handler);
     forceRender();
+    return () => window.removeEventListener('stt-data-ready', handler);
   }, []);
 
   const articles = window.STT_ARTICLES || [];
@@ -108,8 +107,22 @@ function ArticlesPage() {
         </div>
 
         {filtered.length === 0 && (
-          <div style={{ padding: '60px 0', textAlign: 'center', fontFamily: 'var(--sans)', color: 'var(--muted)', fontStyle: 'italic' }}>
-            Aucun article ne correspond à ces filtres.
+          <div className="events-empty" role="status">
+            {window.STT_LOADING ? (
+              <p>Chargement des articles…</p>
+            ) : window.STT_ERROR ? (
+              <>
+                <p>Les articles n'ont pas pu être chargés.</p>
+                <button type="button" className="filter-btn" onClick={() => window.sttReloadData && window.sttReloadData()}>Réessayer</button>
+              </>
+            ) : articles.length === 0 ? (
+              <p>Aucun article n'est publié pour le moment.</p>
+            ) : (
+              <>
+                <p>Aucun article ne correspond à ces filtres.</p>
+                <button type="button" className="filter-btn" onClick={() => { setDiscipline('all'); setTuffesOnly(false); setSource('all'); }}>Afficher tous les articles</button>
+              </>
+            )}
           </div>
         )}
       </section>

@@ -7,17 +7,35 @@ const SUPABASE_ANON_KEY = window.STT_CONFIG.SUPABASE_ANON_KEY;
 // Avant la réponse de Supabase, on affiche déjà les épreuves confirmées à la
 // main (events-seed.js est chargé avant ce fichier) : ni calendrier vide, ni
 // bandeau « événement phare » qui surgit après coup.
-window.STT_EVENTS = (window.STT_SEED_EVENTS || []).map(e => Object.assign({ confirmed: true }, e));
+// event-format.js met les épreuves en forme pour l'affichage. Une page HTML
+// restée en cache peut ne pas le charger : on affiche alors les données telles
+// quelles plutôt que de casser le calendrier.
+function present(events) {
+  const fmt = window.STTFormat;
+  if (!fmt) return events;
+  return events
+    .filter((e) => {
+      if (e.confirmed || !fmt.looksLikeSentence(e.title)) return true;
+      console.warn('STT: ligne écartée, le titre est une phrase et non un nom d\'épreuve :', e.id, e.title);
+      return false;
+    })
+    .map(fmt.presentEvent);
+}
+
+window.STT_EVENTS = present((window.STT_SEED_EVENTS || []).map(e => Object.assign({ confirmed: true }, e)));
 window.STT_ARTICLES = [];
 window.STT_LOADING = true;
 window.STT_ERROR = null;
+// Dernière modification d'une ligne en base (ISO). Null tant que la base n'a
+// pas répondu : le site n'affiche alors aucune date plutôt qu'une date fausse.
+window.STT_UPDATED_AT = null;
 
 // Colonnes ajoutées par migration_events_agenda.sql. Tant que la migration
 // n'est pas passée, PostgREST renvoie une 400 sur ces colonnes : on retombe
 // alors sur le jeu de colonnes historique plutôt que de casser le calendrier.
 const EVENT_COLUMNS_BASE =
   'id,title,sport,date_start,date_end,public_access,has_catering,notes,source_name,source_url';
-const EVENT_COLUMNS_EXTENDED = `${EVENT_COLUMNS_BASE},additional_sources,level,organizer,is_highlight,date_tbd`;
+const EVENT_COLUMNS_EXTENDED = `${EVENT_COLUMNS_BASE},additional_sources,level,organizer,is_highlight,date_tbd,updated_at`;
 
 const STOPWORDS = new Set([
   'de', 'du', 'des', 'le', 'la', 'les', 'un', 'une', 'et', 'au', 'aux', 'en',
@@ -94,11 +112,20 @@ function titleBigrams(title) {
   return out;
 }
 
+const plainTitle = (t) => Array.from(titleTokens(t)).sort().join(' ');
+
 // Une épreuve confirmée à la main absorbe la ligne scrapée qui la répète sous
 // un autre intitulé : même discipline, mêmes dates à un jour près, et au moins
 // deux mots qui se suivent en commun (« FIS Tour de Ski 2027 — Coupe du monde »
 // et « FIS Cross-Country Tour de Ski (Les Rousses) »). La source absorbée reste
 // citée dans la fiche, via additional_sources.
+//
+// Deux cas particuliers :
+//  - même page source : elle ne décrit pas deux épreuves aux mêmes dates, la
+//    seconde est la même épreuve rangée par erreur dans une autre discipline
+//    (un « sprint » de biathlon classé « ski de fond ») ;
+//  - la ligne en base est encore « date à confirmer » alors que la date est
+//    connue ici : c'est l'ancienne version de la même épreuve.
 function absorbDuplicates(events) {
   const day = (s) => Date.parse(`${s}T12:00:00`);
   const absorbed = new Set();
@@ -106,7 +133,14 @@ function absorbDuplicates(events) {
     const cBigrams = titleBigrams(c.title);
     events.forEach((e) => {
       if (e === c || e.confirmed || absorbed.has(e)) return;
-      if (e.sport !== c.sport) return;
+      if (e.date_tbd && !c.date_tbd && e.sport === c.sport
+          && plainTitle(e.title) === plainTitle(c.title)
+          && Math.abs(day(e.date_start) - day(c.date_start)) <= 45 * 86400000) {
+        absorbed.add(e);
+        return;
+      }
+      const sameSource = !!e.source_url && e.source_url === c.source_url;
+      if (e.sport !== c.sport && !sameSource) return;
       if (Math.abs(day(e.date_start) - day(c.date_start)) > 86400000) return;
       const endC = c.date_end || c.date_start;
       const endE = e.date_end || e.date_start;
@@ -125,7 +159,19 @@ function absorbDuplicates(events) {
   return absorbed.size ? events.filter(e => !absorbed.has(e)) : events;
 }
 
-(async function loadData() {
+// Les anciennes lignes rangées sous la discipline générique « Nordique » ont
+// souvent une jumelle mieux classée, le même jour et sous le même nom : on
+// garde la jumelle.
+function dropGenericTwins(events) {
+  return events.filter((e) => {
+    if (e.confirmed || e.sport !== 'Nordique') return true;
+    const name = plainTitle(e.title);
+    return !events.some(o => o !== e && o.sport !== 'Nordique'
+      && o.date_start === e.date_start && plainTitle(o.title) === name);
+  });
+}
+
+async function loadData() {
   const headers = {
     apikey: SUPABASE_ANON_KEY,
     Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
@@ -134,6 +180,7 @@ function absorbDuplicates(events) {
     `${SUPABASE_URL}/rest/v1/events?status=eq.published&order=date_start.asc&select=${columns}`;
   const articlesUrl = `${SUPABASE_URL}/rest/v1/press_articles?status=eq.published&order=published_at.desc.nullslast&limit=24&select=id,title,url,source_name,published_at,summary,image_url,sport_tags,mentions_tuffes`;
 
+  let fromBase = [];
   try {
     let [evRes, artRes] = await Promise.all([
       fetch(eventsUrl(EVENT_COLUMNS_EXTENDED), { headers }),
@@ -145,15 +192,27 @@ function absorbDuplicates(events) {
     }
     if (!evRes.ok) throw new Error(`events HTTP ${evRes.status}`);
     if (!artRes.ok) throw new Error(`articles HTTP ${artRes.status}`);
-    window.STT_EVENTS = await evRes.json();
+    fromBase = await evRes.json();
     window.STT_ARTICLES = await artRes.json();
+    if (window.STTFormat) window.STT_UPDATED_AT = window.STTFormat.latestUpdate(fromBase);
   } catch (err) {
     window.STT_ERROR = err.message || 'Erreur de chargement';
     console.error('STT data load failed:', err);
   } finally {
     // Même en cas d'erreur réseau, les événements confirmés restent affichés.
-    window.STT_EVENTS = absorbDuplicates(mergeSeed(window.STT_EVENTS || []));
+    window.STT_EVENTS = present(dropGenericTwins(absorbDuplicates(mergeSeed(fromBase))));
     window.STT_LOADING = false;
     window.dispatchEvent(new CustomEvent('stt-data-ready'));
   }
-})();
+}
+
+// Nouvel essai après un échec de chargement, sans recharger la page.
+window.sttReloadData = function () {
+  window.STT_LOADING = true;
+  window.STT_ERROR = null;
+  window.STT_UPDATED_AT = null;
+  window.dispatchEvent(new CustomEvent('stt-data-ready'));
+  return loadData();
+};
+
+loadData();

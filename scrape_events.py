@@ -1127,23 +1127,26 @@ CONFIRMED_EVENTS = [
         "source_url": SKI_NORDIQUE_CALENDAR_URL,
     },
     {
-        # La page officielle annonce « janvier 2027 » et le départ au stade des
-        # Tuffes, sans jour précis : date_tbd affiche « date à confirmer » plutôt
-        # qu'un jour inventé. date_start = fin de mois pour rester « à venir »
-        # pendant tout janvier.
+        # Dates publiées par La Transju' le 10.12.2026 : nouveau format sur trois
+        # jours. Courses chronométrées le mercredi après-midi, mardi et jeudi
+        # réservés aux écoles. Tant que la ligne « date à confirmer » créée
+        # auparavant reste en base, le front la masque (absorbDuplicates) ;
+        # elle se corrige à la main dans l'admin.
         "title": "La Transju'Jeunes",
         "sport": "Ski de fond",
-        "date_start": "2027-01-31",
-        "date_end": None,
-        "date_tbd": True,
+        "date_start": "2027-01-19",
+        "date_end": "2027-01-21",
+        "date_tbd": False,
         "level": "Régional",
         "organizer": "La Transju' / Trans'Organisation",
         "public_access": True,
-        "notes": ("Course jeunes au départ du stade nordique des Tuffes, environ "
-                  "2 000 participants annoncés. Mois et lieu confirmés, jour exact "
-                  "encore non publié par l'organisation."),
-        "source_name": "La Transju' — Transju'Jeunes",
-        "source_url": "https://www.latransju.com/la-transjeunes/",
+        "notes": ("Nouveau format sur trois jours au stade des Tuffes. Mercredi 20 "
+                  "janvier après-midi : courses chronométrées pour les jeunes nés "
+                  "entre 2008 et 2017. Mardi 19 et jeudi 21 : journées réservées aux "
+                  "écoles, avec ateliers d'initiation au ski de fond."),
+        "source_name": "La Transju' — Transju'Jeunes 2027",
+        "source_url": ("https://www.latransju.com/actualites/"
+                       "la-transjujeunes-2027-un-nouveau-format-sur-trois-jours/"),
     },
     {
         # Dates officielles confirmées, mais le parcours 2027 n'est pas publié :
@@ -1275,14 +1278,21 @@ def scrape_ski_nordique_calendrier() -> tuple[int, int, int]:
         if not date_start or not is_future_date(date_start):
             continue
 
-        sport = detect_sport(text, "Biathlon")
+        # L'article est le calendrier national de biathlon : la discipline ne
+        # se devine pas dans le texte, où « sprint » ferait conclure au ski de fond.
+        sport = "Biathlon"
+        status = "published"
         etape = RE_ETAPE.search(text)
         if etape and "samse" in text.lower():
             title = f"SAMSE National Tour {sport} — Étape {int(etape.group(1))}"
         elif etape:
             title = f"National Tour {sport} — Étape {int(etape.group(1))}"
         else:
+            # Sans numéro d'étape, le bloc est un paragraphe de l'article, pas une
+            # ligne du calendrier : il attend une validation au lieu d'être publié
+            # avec un morceau de phrase en guise de titre.
             title = text[:90]
+            status = "pending"
 
         key = f"{title}|{date_start}"
         if key in seen:
@@ -1299,7 +1309,7 @@ def scrape_ski_nordique_calendrier() -> tuple[int, int, int]:
             "notes": text[:400],
             "source_name": "Ski-Nordique.net — calendrier national FFS",
             "source_url": SKI_NORDIQUE_CALENDAR_URL,
-            "status": "published",
+            "status": status,
             "source_type": "scraped",
         }
         outcome = upsert_extended(row)
