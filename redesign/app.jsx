@@ -600,7 +600,7 @@ function EventModal({ event, onClose }) {
 }
 
 function App() {
-  const TWEAK_DEFAULTS = /*EDITMODE-BEGIN*/{ "theme": "light" }/*EDITMODE-END*/;
+  const TWEAK_DEFAULTS = /*EDITMODE-BEGIN*/{ "theme": "dark" }/*EDITMODE-END*/;
 
   const [tweaks, setTweak] = window.useTweaks(TWEAK_DEFAULTS);
   const [filter, setFilter] = useState('all');
@@ -609,7 +609,7 @@ function App() {
   const [, forceRender] = React.useReducer(x => x + 1, 0);
 
   useEffect(() => {
-    document.documentElement.setAttribute('data-theme', tweaks.theme || 'light');
+    document.documentElement.setAttribute('data-theme', tweaks.theme || 'dark');
   }, [tweaks.theme]);
 
   useEffect(() => {

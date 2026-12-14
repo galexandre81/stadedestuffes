@@ -130,7 +130,7 @@ function VenirPage() {
           />
           <div style={{ padding: '12px 16px', borderTop: '1px solid var(--line-soft)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12, fontFamily: 'var(--cond)', fontSize: 12, letterSpacing: '0.12em', textTransform: 'uppercase', color: 'var(--muted)' }}>
             <span>Calculer un itinéraire :</span>
-            <a href="https://www.google.com/maps/dir/?api=1&destination=Stade+Nordique+des+Tuffes,+730+Route+des+Tremplins,+39220+Pr%C3%A9manon" target="_blank" rel="noopener" style={{ color: 'var(--accent)', borderBottom: '1px solid var(--accent)', paddingBottom: 2, fontWeight: 600 }}>Ouvrir dans Google Maps →</a>
+            <a href="https://www.google.com/maps/dir/?api=1&destination=Stade+Nordique+des+Tuffes,+730+Route+des+Tremplins,+39220+Pr%C3%A9manon" target="_blank" rel="noopener" className="map-link">Ouvrir dans Google Maps →</a>
           </div>
         </div>
       </section>

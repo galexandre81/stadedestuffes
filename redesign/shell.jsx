@@ -33,7 +33,7 @@ window.ThemeToggle = function () {
     // Un autre onglet a changé le thème : cet onglet suit.
     const onStorage = (e) => {
       if (e.key !== THEME_KEY_SHELL) return;
-      const t = storedThemeShell() || 'light';
+      const t = storedThemeShell() || 'dark';
       document.documentElement.setAttribute('data-theme', t);
       setTheme(t);
     };
@@ -80,7 +80,7 @@ window.Nav = function ({ active }) {
   return (
     <nav className="nav" aria-label="Navigation principale">
       <div className="brand">
-        <a href="index.html" style={{ display: 'flex', alignItems: 'baseline', gap: 12 }}>
+        <a href="index.html" className="brand-link">
           <span className="brand-name">Les Tuffes</span>
           <span className="brand-sub">Stade nordique · Prémanon</span>
         </a>
