@@ -163,12 +163,23 @@ Les anciens fichiers à la racine (`index.html`, `articles.html`…) ne servent 
 - **Logo Cinq Cibles** : dépend du JPEG sauvé manuellement. Tant qu'il n'est pas en place : image cassée dans la section sponsor.
 - **`og:image` absolue** : pointe sur `https://stadedestuffes.fr/photos/hero-range-sun.jpg`. Vérifie que cette URL répond avant de partager le site.
 
-## Mapping photos
+## Photos
 
-| Nom prototype | Source WhatsApp |
-|---|---|
-| `hero-range-sun.jpg` | `15.56.59.jpeg` |
-| `range-blue-sky.jpg` | `15.56.59 (1).jpeg` |
-| `biathlon-shooting.jpg` | `15.57.00.jpeg` |
-| `aerial.jpg` | `15.59.41 (1).jpeg` (substitut) |
-| `cinqcibles-logo.jpeg` | **À fournir manuellement** |
+Toutes les photos du site sont dans `photos/`. Sauf mention contraire, elles ont été prises aux Tuffes par l'auteur du site : aucune licence ni crédit à afficher. Chaque photo existe en deux largeurs, `-800.jpg` et `-1600.jpg`, sans métadonnées (ni date, ni GPS).
+
+| Fichier (sans suffixe) | Où elle sert | Format |
+|---|---|---|
+| `hero-range-sun.jpg` | ouverture de l'accueil | fichier unique |
+| `aerial.jpg` | bloc « Venir aux Tuffes » de l'accueil | fichier unique |
+| `coupe-du-monde-2025-stade` | bandeau et fiche du Tour de Ski (photo de l'édition 2025, légendée comme telle) | 3:2 |
+| `biathlon-pas-de-tir-mars-2026`, `biathlon-tir-couche-avril-2022`, `biathlon-tir-debout-mars-2026` | fiches des épreuves de biathlon | 3:2 |
+| `piste-et-foret-janvier-2023`, `ski-de-fond-foret-mars-2023` | fiches des épreuves de ski de fond | 3:2 |
+| `tremplins-avril-2022` | fiches de saut à ski et de combiné nordique | 3:2 |
+| `stade-ete-septembre-2024` | fiches des épreuves de mai à octobre | 3:2 |
+| `stade-decembre-2025` | fiches des autres épreuves | 3:2 |
+| `stade-coupe-du-monde-janvier-2023`, `public-falaise-mars-2026` | page Venir aux Tuffes | 20:9 |
+| `public-epingle-mars-2026`, `stade-vu-de-la-falaise-mars-2026` | page À propos | 20:9 |
+| `jour-de-course-mars-2026` | page Actualités | 20:9 |
+| `cinqcibles-logo.jpeg` | bloc partenaire de l'accueil | fichier unique |
+
+Une fiche d'épreuve sans photo propre reçoit une photo de sa discipline (`PHOTO_POOL` dans `app.jsx`), toujours la même pour une épreuve donnée, avec la mention « Photo d'illustration » dans la légende. Pour ajouter une photo : la recadrer, l'enregistrer en 800 et 1600 px de large sans métadonnées, puis l'ajouter à `PHOTO_POOL` ou la passer à `window.PagePhoto` (`shell.jsx`).

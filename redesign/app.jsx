@@ -91,16 +91,46 @@ function fmtRange(ev) {
   return `${s.getDate()} ${MONTHS_LONG[s.getMonth()]} ${s.getFullYear()}`;
 }
 
-// Photo d'une épreuve : celle du seed si elle existe, sinon une photo par
-// discipline. `large` n'existe que pour les photos livrées en deux tailles.
+// Photos d'illustration, toutes prises aux Tuffes, classées par discipline.
+// Chaque fichier existe en `-800.jpg` et `-1600.jpg` dans photos/.
+const PHOTO_POOL = {
+  biathlon: [
+    { src: 'photos/biathlon-pas-de-tir-mars-2026', caption: 'Biathlon aux Tuffes, mars 2026' },
+    { src: 'photos/biathlon-tir-couche-avril-2022', caption: 'Tir couché sous la neige, avril 2022' },
+    { src: 'photos/biathlon-tir-debout-mars-2026', caption: 'Tir debout aux Tuffes, mars 2026' },
+  ],
+  fond: [
+    { src: 'photos/piste-et-foret-janvier-2023', caption: 'La piste des Tuffes, janvier 2023' },
+    { src: 'photos/ski-de-fond-foret-mars-2023', caption: 'Ski de fond aux Tuffes, mars 2023' },
+  ],
+  saut: [{ src: 'photos/tremplins-avril-2022', caption: 'Les tremplins des Tuffes, avril 2022' }],
+  ete: [{ src: 'photos/stade-ete-septembre-2024', caption: 'Le stade en été, septembre 2024' }],
+  autre: [{ src: 'photos/stade-decembre-2025', caption: 'Le stade des Tuffes, décembre 2025' }],
+};
+
+function photoPoolFor(ev) {
+  const month = ev.date_start ? Number(ev.date_start.slice(5, 7)) : 0;
+  if (month >= 5 && month <= 10) return PHOTO_POOL.ete;
+  const sport = (ev.sport || '').toLowerCase();
+  if (sport.includes('biathlon')) return PHOTO_POOL.biathlon;
+  if (sport.includes('saut') || sport.includes('combin')) return PHOTO_POOL.saut;
+  if (sport.includes('fond') || sport.includes('nordique')) return PHOTO_POOL.fond;
+  return PHOTO_POOL.autre;
+}
+
+// Photo d'une épreuve : celle du seed si elle existe (photo de l'épreuve ou
+// de son édition précédente), sinon une photo d'illustration de sa discipline.
+// Une épreuve garde toujours la même : le choix vient de son identifiant.
 function eventPhoto(ev) {
   if (ev.photo && ev.photo.src) {
-    return { small: `${ev.photo.src}-800.jpg`, large: `${ev.photo.src}-1600.jpg`, alt: ev.photo.alt || '', caption: ev.photo.caption || '' };
+    return { small: `${ev.photo.src}-800.jpg`, large: `${ev.photo.src}-1600.jpg`, alt: ev.photo.alt || '', caption: ev.photo.caption || '', illustration: false };
   }
-  const sport = (ev.sport || '').toLowerCase();
-  if (sport.includes('biathlon')) return { small: 'photos/biathlon-shooting.jpg', alt: '' };
-  if (sport.includes('fond')) return { small: 'photos/coupe-du-monde-2025-stade-800.jpg', large: 'photos/coupe-du-monde-2025-stade-1600.jpg', alt: '' };
-  return { small: 'photos/range-blue-sky.jpg', alt: '' };
+  const pool = photoPoolFor(ev);
+  const key = String(ev.id || '') + (ev.title || '') + (ev.date_start || '');
+  let h = 0;
+  for (let i = 0; i < key.length; i += 1) h = (h * 31 + key.charCodeAt(i)) >>> 0;
+  const pick = pool[h % pool.length];
+  return { small: `${pick.src}-800.jpg`, large: `${pick.src}-1600.jpg`, alt: '', caption: pick.caption, illustration: true };
 }
 
 const DAYS_LONG = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
@@ -248,7 +278,7 @@ function Phare({ ev, onSelect }) {
             decoding="async"
           />
           <span className="event-flag phare-flag">{highlightLabel(ev)}</span>
-          {photo.caption && <figcaption>{photo.caption}</figcaption>}
+          {photo.caption && <figcaption>{photo.illustration ? "Photo d’illustration · " : ""}{photo.caption}</figcaption>}
         </figure>
         <div className="phare-body">
           <h2 id="phare-title" className="phare-title">{ev.title}</h2>
@@ -524,10 +554,11 @@ function EventModal({ event, onClose }) {
   ].filter(s => s && (s.source_name || s.source_url));
   return (
     <window.STTDialog onClose={onClose} labelledBy="fiche-titre">
-        <div className="modal-photo has-photo">
-          <img src={photo.small} alt={photo.alt} className="photo-img" />
+        <figure className="modal-photo has-photo">
+          <img src={photo.small} srcSet={`${photo.small} 800w, ${photo.large} 1600w`} sizes="(max-width: 640px) 100vw, 560px" alt={photo.alt} className="photo-img" width="1600" height="1067" />
+          {photo.caption && <figcaption>{photo.illustration ? "Photo d’illustration · " : ""}{photo.caption}</figcaption>}
           <window.STTCloseButton onClose={onClose} />
-        </div>
+        </figure>
         <div className="modal-body">
           <div className="modal-eyebrow">
             {event.sport}

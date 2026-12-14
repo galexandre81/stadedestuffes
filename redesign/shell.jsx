@@ -60,6 +60,18 @@ window.ThemeToggle = function () {
   );
 };
 
+// Photo de page avec sa légende. `src` sans suffixe : `-800.jpg` et `-1600.jpg`
+// existent dans photos/. `eager` pour la première photo d'une page.
+window.PagePhoto = function ({ src, alt, caption, eager }) {
+  return (
+    <figure className="page-photo">
+      <img src={`${src}-800.jpg`} srcSet={`${src}-800.jpg 800w, ${src}-1600.jpg 1600w`} sizes="(max-width: 1280px) 100vw, 1200px"
+        alt={alt} width="1600" height="720" loading={eager ? 'eager' : 'lazy'} decoding="async" />
+      <figcaption>{caption}</figcaption>
+    </figure>
+  );
+};
+
 window.SkipLink = function () {
   return <a className="skip-link" href="#contenu">Aller au contenu</a>;
 };

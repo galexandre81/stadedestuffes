@@ -85,6 +85,10 @@ function VenirPage() {
         </p>
       </section>
 
+      <window.PagePhoto eager src="photos/stade-coupe-du-monde-janvier-2023"
+        alt="Le stade des Tuffes sous la neige, avec l'arche de départ et le pas de tir, entouré de forêt"
+        caption="Le stade des Tuffes pendant la Coupe du monde de ski de fond, janvier 2023." />
+
       <section className="section">
         <div className="section-head">
           <div>
@@ -235,7 +239,11 @@ function VenirPage() {
         </ul>
       </section>
 
-      <section className="section" style={{ paddingTop: 0 }}>
+      <window.PagePhoto src="photos/public-falaise-mars-2026"
+        alt="Des centaines de spectateurs massés sur la falaise et les passerelles au-dessus de la piste"
+        caption="Le public au-dessus du stade un jour de course, mars 2026." />
+
+      <section className="section">
         <div className="section-head">
           <div>
             <div className="section-eyebrow">Foire aux questions</div>

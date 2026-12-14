@@ -84,6 +84,10 @@ function ArticlesPage() {
         </p>
       </section>
 
+      <window.PagePhoto eager src="photos/jour-de-course-mars-2026"
+        alt="Un drapeau français au premier plan, le stade et la foule le long de la piste"
+        caption="Jour de course aux Tuffes, mars 2026." />
+
       <section className="section">
         <div className="filters">
           {DISCIPLINES.map(d => (

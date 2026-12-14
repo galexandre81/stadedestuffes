@@ -18,6 +18,10 @@ function AProposPage() {
         </p>
       </section>
 
+      <window.PagePhoto eager src="photos/public-epingle-mars-2026"
+        alt="Un peloton de skieurs passe l'épingle du stade entre deux haies de spectateurs"
+        caption="Le public autour de l'épingle, mars 2026." />
+
       <article className="longform">
         <h2>Pourquoi ce site</h2>
         <p>
@@ -75,6 +79,10 @@ function AProposPage() {
           incomplète ? Vous voulez devenir partenaire ? Toutes les contributions sont
           les bienvenues — écrivez à <a href="mailto:cinqcibles@gmail.com">cinqcibles@gmail.com</a>.
         </p>
+
+        <window.PagePhoto src="photos/stade-vu-de-la-falaise-mars-2026"
+          alt="Le pas de tir et la piste vus d'en haut, sous un ciel chargé"
+          caption="Le stade vu de la falaise, mars 2026." />
 
         <h2>Le stade en quelques chiffres</h2>
         <p>
