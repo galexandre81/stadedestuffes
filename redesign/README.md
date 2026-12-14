@@ -201,6 +201,7 @@ Les anciens fichiers à la racine (`index.html`, `articles.html`…) ne servent 
 
 ## Points de vigilance
 
+- **`google7c279bfcde8dedec.html`** : preuve de propriété du site pour Google Search Console (compte Cinq Cibles, propriété `https://stadedestuffes.fr/`). Ne pas le supprimer ni le renommer : Google le relit régulièrement, et la propriété serait perdue.
 - **Le pré-rendu est une photo.** Entre deux fabrications, les moteurs voient la photo ; le visiteur, lui, voit la base en direct après quelques instants. Si la fabrication de nuit échoue (base injoignable, lien cassé), GitHub prévient par mail et la version précédente reste en ligne.
 - **Cache de GitHub Pages (10 minutes).** Une page restée en cache peut charger le nouveau code : `app.js` va alors chercher lui-même les fichiers que l'ancienne page ne charge pas (`shell.js`, `dialog.js`, `event-format.js`). À garder en tête en ajoutant un fichier.
 - **Les questions fréquentes de `le-stade.html`** existent deux fois (dans `stade.jsx` et dans le `<head>`) : modifier les deux, le pré-rendu refuse de fabriquer s'ils divergent.
