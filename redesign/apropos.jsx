@@ -86,13 +86,17 @@ function AProposPage() {
 
         <h2>Le stade en quelques chiffres</h2>
         <p>
-          Construit en 1969 et rénové à plusieurs reprises, le stade des Tuffes est la
-          propriété du <strong>Centre National de Ski Nordique et de Moyenne Montagne
-          (CNSNMM)</strong>, antenne de l'École Nationale des Sports de Montagne (ENSM).
-          Il accueille des compétitions de ski de fond, biathlon, combiné nordique et
-          saut à ski, et a notamment accueilli la Coupe du monde de ski de fond en
-          janvier 2025, ainsi que le biathlon, le saut à ski et le combiné nordique des
-          Jeux olympiques de la jeunesse en janvier 2020.
+          Acquis en 1996, aménagé à partir de 1998 et rénové de 2017 à 2020, le stade
+          des Tuffes est la propriété du <strong>Centre National de Ski Nordique et de
+          Moyenne Montagne (CNSNMM)</strong>, antenne de l'École Nationale des Sports de
+          Montagne (ENSM). Il accueille des compétitions de ski de fond, biathlon, combiné
+          nordique et saut à ski, et a notamment accueilli la Coupe du monde de ski de fond
+          en janvier 2023 et en janvier 2025, ainsi que le biathlon, le saut à ski et le
+          combiné nordique des Jeux olympiques de la jeunesse en janvier 2020.
+        </p>
+        <p>
+          Les dates, les grandes compétitions et les sources sont sur la
+          page <a href="le-stade.html">Le stade</a>.
         </p>
       </article>
 
