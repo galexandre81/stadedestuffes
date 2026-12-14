@@ -1,12 +1,19 @@
 <!DOCTYPE html>
-<html lang="fr" data-theme="light">
+<html lang="fr" data-theme="dark">
 <head>
   <meta charset="UTF-8" />
+  <!-- Thème choisi par le visiteur, appliqué avant l'affichage (pas d'éclair de page claire). -->
+  <script>try{var t=JSON.parse(localStorage.getItem('stt.tweaks')||'{}').theme;if(t==='dark'||t==='light')document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Stade Nordique des Tuffes — Calendrier 2026/27 · Prémanon, Jura</title>
+  <title>Stade des Tuffes : calendrier 2026-2027 des compétitions (Prémanon)</title>
   <meta name="description" content="Calendrier 2026-27 des compétitions au stade nordique des Tuffes à Prémanon (Jura) : biathlon, ski de fond, combiné nordique, saut à ski, dont le Tour de Ski FIS 2027. Site indépendant." />
+  <meta name="robots" content="index, follow, max-image-preview:large" />
   <link rel="canonical" href="https://stadedestuffes.fr/" />
   <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+  <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+  <link rel="manifest" href="site.webmanifest" />
+  <link rel="alternate" type="text/calendar" title="Compétitions au stade des Tuffes" href="https://stadedestuffes.fr/calendrier.ics" />
+  <meta name="theme-color" content="#0D2B3E" />
 
   <meta property="og:type" content="website" />
   <meta property="og:locale" content="fr_FR" />
@@ -14,15 +21,15 @@
   <meta property="og:title" content="Stade Nordique des Tuffes — Calendrier 2026/27" />
   <meta property="og:description" content="Toutes les compétitions de la saison 2026-27 aux Tuffes : biathlon, ski de fond, combiné nordique, saut à ski, et le Tour de Ski FIS 2027." />
   <meta property="og:url" content="https://stadedestuffes.fr/" />
-  <meta property="og:image" content="https://stadedestuffes.fr/photos/hero-range-sun.jpg" />
-  <meta property="og:image:width" content="2000" />
-  <meta property="og:image:height" content="900" />
-  <meta property="og:image:alt" content="Stade nordique des Tuffes — pas de tir au lever du soleil" />
+  <meta property="og:image" content="https://stadedestuffes.fr/photos/og/accueil.jpg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="Le pas de tir du stade nordique des Tuffes au lever du soleil" />
 
   <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:image" content="https://stadedestuffes.fr/photos/og/accueil.jpg" />
   <meta name="twitter:title" content="Stade Nordique des Tuffes — Calendrier 2026/27" />
   <meta name="twitter:description" content="Toutes les compétitions de la saison 2026-27 aux Tuffes : biathlon, ski de fond, combiné nordique, saut à ski, et le Tour de Ski FIS 2027." />
-  <meta name="twitter:image" content="https://stadedestuffes.fr/photos/hero-range-sun.jpg" />
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -47,12 +54,13 @@
         }
       },
       {
-        "@type": "SportsActivityLocation",
+        "@type": ["StadiumOrArena", "SportsActivityLocation"],
         "@id": "https://stadedestuffes.fr/#stadium",
         "name": "Stade Nordique des Tuffes",
-        "alternateName": "Stade des Tuffes du CNSNMM",
-        "url": "https://stadedestuffes.fr/",
-        "image": "https://stadedestuffes.fr/photos/hero-range-sun.jpg",
+        "alternateName": ["Stade des Tuffes", "Stade Jason Lamy-Chappuis", "Stade des Tuffes du CNSNMM"],
+        "url": "https://stadedestuffes.fr/le-stade.html",
+        "image": "https://stadedestuffes.fr/photos/og/accueil.jpg",
+        "sameAs": ["https://www.ensm.sports.gouv.fr/stade-nordique-des-tuffes-cnsnmm/"],
         "address": {
           "@type": "PostalAddress",
           "streetAddress": "730 Route des Tremplins",
@@ -75,13 +83,15 @@
 <body>
   <div id="root"></div>
 
-  <script src="https://unpkg.com/react@18.3.1/umd/react.production.min.js" crossorigin="anonymous"></script>
-  <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js" crossorigin="anonymous"></script>
+  <script src="vendor/react.production.min.js"></script>
+  <script src="vendor/react-dom.production.min.js"></script>
 
   <script src="config.js"></script>
+  <script src="dialog.js"></script>
   <script src="events-seed.js"></script>
+  <script src="event-format.js"></script>
   <script src="data.js"></script>
-  <script src="tweaks-panel.js"></script>
+  <script src="shell.js"></script>
   <script src="submit-event.js"></script>
   <script src="app.js"></script>
   <script src="contact.js"></script>

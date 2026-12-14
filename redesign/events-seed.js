@@ -60,9 +60,54 @@ window.STT_SEED_EVENTS = [
     level: 'International',
     organizer: 'FIS & Jura Ski Events',
     is_highlight: true,
+    // Titre de la page de l'épreuve dans les moteurs de recherche, quand le
+    // titre affiché ne dit pas ce que les gens cherchent (« Les Rousses »).
+    page_title: 'Tour de Ski 2027 aux Rousses : programme, dates et accès',
+    // Adresse fixe de la page (/evenements/tour-de-ski-2027/) : la page « Le stade »
+    // y renvoie, elle ne doit pas dépendre du titre saisi en base.
+    slug: 'tour-de-ski-2027',
     public_access: true,
     has_catering: true,
     notes: "Étape inaugurale du Tour de Ski FIS en France, sur trois jours : sprint classique 1,3 km le 1er janvier, mass-start classique 20 km le 2, poursuite libre 15 km le 3 — femmes et hommes. Village partenaires, navettes et pack VIP.",
+    // Programme jour par jour, repris des notes ci-dessus : affiché dans le
+    // bandeau « événement phare » de l'accueil.
+    // `hours` est affiché sous l'épreuve du jour ; `start` et `end` (heure de
+    // Paris) servent aux données déclarées aux moteurs de recherche.
+    programme: [
+      { date: '2027-01-01', label: 'Sprint classique 1,3 km', hours: 'Qualifications 11 h 45 – 12 h 45 · finales 14 h 15 – 16 h', start: '11:45', end: '16:00' },
+      { date: '2027-01-02', label: 'Mass-start classique 20 km', hours: 'Femmes 10 h 15 – 11 h 15 · hommes 14 h 15 – 15 h 15', start: '10:15', end: '15:15' },
+      { date: '2027-01-03', label: 'Poursuite libre 15 km', hours: 'Femmes 13 h 15 – 14 h 05 · hommes 15 h 30 – 16 h 20', start: '13:15', end: '16:20' },
+    ],
+    // Entrée payante : la fiche dit « Admis · sur billet » au lieu de « accès libre ».
+    admission: 'sur billet',
+    // Tarifs déclarés aux moteurs de recherche (les mêmes que la ligne « Billets »).
+    tickets: {
+      url: 'https://www.worldcupstationdesrousses.fr/billetterie/',
+      offers: [
+        { name: 'Billet 1 jour', price: 15 },
+        { name: 'Pass 2 jours', price: 24 },
+        { name: 'Pass 3 jours', price: 32 },
+      ],
+    },
+    // Infos pratiques publiées par l'organisateur, relevées à la date `checked`.
+    // À relire avant l'épreuve : horaires et accès peuvent changer.
+    practical: {
+      checked: '14 décembre 2026',
+      rows: [
+        { label: 'Billets', text: '15 € la journée, 24 € les deux jours, 32 € les trois jours. Gratuit pour les moins de 10 ans (nés en 2016 ou après), sans billet. Les billets sont à télécharger, aucun envoi par la poste.', link: 'Billetterie de l’organisateur', href: 'https://www.worldcupstationdesrousses.fr/billetterie/' },
+        { label: 'Navettes', text: 'Gratuites, uniquement au départ des Jouvencelles, jusqu’au stade.' },
+        { label: 'Parkings conseillés', text: 'La Dôle, Le Balancier, Le Tabagnoz et Les Jouvencelles (départ des navettes).', link: 'Accès détaillé par l’organisateur', href: 'https://www.worldcupstationdesrousses.fr/infos-pratiques/' },
+        { label: 'À noter', text: 'Les chiens ne sont pas autorisés sur le stade. Accès pour les personnes à mobilité réduite sur demande auprès de l’organisateur.' },
+      ],
+    },
+    // Photo du bandeau et de la fiche : `src` sans suffixe, les fichiers
+    // `-800.jpg` et `-1600.jpg` existent dans photos/. La légende dit d'où
+    // vient l'image, pour ne pas la faire passer pour l'édition annoncée.
+    photo: {
+      src: 'photos/coupe-du-monde-2025-stade',
+      alt: "Le stade nordique des Tuffes sous un ciel bleu, l'arche d'arrivée devant le pas de tir, deux fondeuses skis à la main",
+      caption: 'Les Tuffes pendant la Coupe du monde de ski de fond, janvier 2025',
+    },
     source_name: 'World Cup Station des Rousses',
     source_url: 'https://www.worldcupstationdesrousses.fr/tour-de-ski-2027-les-rousses/',
   },
@@ -81,21 +126,25 @@ window.STT_SEED_EVENTS = [
     source_url: 'https://www.ski-nordique.net/biathlon-decouvrez-le-calendrier-des-epreuves-nationales-pour-la-saison-2026-2027.6749329-72348.html',
   },
   {
-    // « Janvier 2027 » et départ aux Tuffes sont confirmés, le jour ne l'est pas :
-    // date_tbd affiche « date à confirmer » au lieu d'un jour inventé, et
-    // date_start pointe la fin du mois pour que l'épreuve reste « à venir »
-    // pendant tout janvier.
+    // Dates publiées par La Transju' le 10.12.2026 : nouveau format sur trois
+    // jours. Les courses chronométrées ont lieu le mercredi après-midi ; le
+    // mardi et le jeudi sont réservés aux écoles.
     id: 'seed-transju-jeunes-2027',
     title: "La Transju'Jeunes",
     sport: 'Ski de fond',
-    date_start: '2027-01-31',
-    date_end: null,
-    date_tbd: true,
+    date_start: '2027-01-19',
+    date_end: '2027-01-21',
+    date_tbd: false,
     level: 'Régional',
     organizer: "La Transju' / Trans'Organisation",
     public_access: true,
-    notes: "Course jeunes au départ du stade nordique des Tuffes, environ 2 000 participants annoncés. Mois et lieu confirmés, jour exact encore non publié par l'organisation.",
-    source_name: "La Transju' — Transju'Jeunes",
-    source_url: 'https://www.latransju.com/la-transjeunes/',
+    notes: "Nouveau format sur trois jours au stade des Tuffes. Mercredi 20 janvier après-midi : courses chronométrées pour les jeunes nés entre 2008 et 2017. Mardi 19 et jeudi 21 : journées réservées aux écoles, avec ateliers d'initiation au ski de fond.",
+    programme: [
+      { date: '2027-01-19', label: "Transju' des écoles, réservée aux écoles" },
+      { date: '2027-01-20', label: "Courses chronométrées, l'après-midi" },
+      { date: '2027-01-21', label: "Transju' des écoles, réservée aux écoles" },
+    ],
+    source_name: "La Transju' — Transju'Jeunes 2027",
+    source_url: 'https://www.latransju.com/actualites/la-transjujeunes-2027-un-nouveau-format-sur-trois-jours/',
   },
 ];

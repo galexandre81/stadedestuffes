@@ -98,11 +98,11 @@ class TestConfirmedEvents:
         keys = [(e["title"], e["date_start"]) for e in se.CONFIRMED_EVENTS]
         assert len(keys) == len(set(keys))
 
-    def test_transju_jeunes_has_no_invented_day(self):
-        """Le jour n'étant pas publié, l'épreuve est marquée date_tbd."""
+    def test_transju_jeunes_has_its_published_dates(self):
+        """La Transju' a publié le format 2027 : trois jours, du 19 au 21 janvier."""
         transju = next(e for e in se.CONFIRMED_EVENTS if "Jeunes" in e["title"])
-        assert transju["date_tbd"] is True
-        assert transju["date_start"].startswith("2027-01")
+        assert transju["date_tbd"] is False
+        assert (transju["date_start"], transju["date_end"]) == ("2027-01-19", "2027-01-21")
 
     def test_transju_trails_stays_pending(self):
         """Parcours 2027 non publié → file d'attente admin, pas le site."""
@@ -232,3 +232,47 @@ class TestListingAndTransjuScrapers:
         assert rows[0]["date_tbd"] is True
         assert rows[0]["date_start"] == "2027-01-31"
         assert rows[0]["status"] == "published"
+
+
+class TestSkiNordiqueCalendar:
+    """L'article est le calendrier national de biathlon."""
+
+    HTML = """
+    <html><body>
+      <p>L'hiver, le SAMSE National Tour enchaîne six étapes entre Bessans et Les
+         Tuffes. Finale à Peisey-Nancroix mi-mars, derniers titres à Méribel du
+         26 au 28 mars 2027.</p>
+      <table><tr><td>19-20 décembre 2026 SC du Grandvaux LES TUFFES (MJ) SAMSE
+         NATIONAL TOUR U17-U19-U21-SEN — ÉTAPE 2 Individuel + Sprint + Mass-Start</td></tr></table>
+    </body></html>
+    """
+
+    def _run(self, monkeypatch):
+        class FakeResp:
+            content = self.HTML.encode()
+
+            def raise_for_status(self):
+                return None
+
+        rows = []
+        monkeypatch.setattr(se.requests, "get", lambda *a, **k: FakeResp())
+        monkeypatch.setattr(se, "upsert_extended", lambda row: rows.append(row) or "added")
+        monkeypatch.setattr(
+            se, "is_future_date",
+            lambda d, tolerate_today=True: isinstance(d, str) and d >= "2026-10-01",
+        )
+        se.scrape_ski_nordique_calendrier()
+        return rows
+
+    def test_a_sprint_stays_biathlon(self, monkeypatch):
+        """« Sprint » dans la ligne ne doit pas faire classer l'étape en ski de fond."""
+        etape = next(r for r in self._run(monkeypatch) if "Étape 2" in r["title"])
+        assert etape["sport"] == "Biathlon"
+        assert etape["title"] == "SAMSE National Tour Biathlon — Étape 2"
+        assert etape["status"] == "published"
+
+    def test_a_paragraph_of_the_article_waits_for_validation(self, monkeypatch):
+        """Un paragraphe sans numéro d'étape n'est pas publié comme épreuve."""
+        others = [r for r in self._run(monkeypatch) if "Étape" not in r["title"]]
+        assert others, "le paragraphe d'introduction devrait être capté"
+        assert all(r["status"] == "pending" for r in others)

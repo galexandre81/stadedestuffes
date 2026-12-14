@@ -3,8 +3,10 @@
 function MentionsPage() {
   return (
     <>
+      <window.SkipLink />
       <window.Disclaimer />
       <window.Nav active={null} />
+      <main id="contenu" tabIndex={-1}>
 
       <section className="page-hero">
         <div className="page-hero-eyebrow">Informations légales</div>
@@ -89,6 +91,7 @@ function MentionsPage() {
         </p>
       </article>
 
+      </main>
       <window.Footer />
     </>
   );

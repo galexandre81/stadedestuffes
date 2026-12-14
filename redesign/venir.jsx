@@ -46,6 +46,8 @@ function FAQItem({ q, a }) {
   return (
     <li style={{ display: 'block', padding: 0 }}>
       <button
+        type="button"
+        aria-expanded={open}
         onClick={() => setOpen(o => !o)}
         style={{
           display: 'flex', justifyContent: 'space-between', alignItems: 'center',
@@ -55,7 +57,7 @@ function FAQItem({ q, a }) {
         }}
       >
         <span>{q}</span>
-        <span style={{ color: 'var(--accent)', fontFamily: 'var(--display)', fontSize: 24, transform: open ? 'rotate(45deg)' : 'none', transition: 'transform .2s' }}>+</span>
+        <span aria-hidden="true" style={{ color: 'var(--accent)', fontFamily: 'var(--display)', fontSize: 24, transform: open ? 'rotate(45deg)' : 'none', transition: 'transform .2s' }}>+</span>
       </button>
       {open && (
         <p style={{ padding: '0 0 24px', fontFamily: 'var(--sans)', fontSize: 15, lineHeight: 1.65, color: 'var(--text-2)', fontWeight: 300, maxWidth: 720 }}>
@@ -69,8 +71,10 @@ function FAQItem({ q, a }) {
 function VenirPage() {
   return (
     <>
+      <window.SkipLink />
       <window.Disclaimer />
       <window.Nav active="venir" />
+      <main id="contenu" tabIndex={-1}>
 
       <section className="page-hero">
         <div className="page-hero-eyebrow">Infos pratiques · Saison 2026–27</div>
@@ -80,6 +84,10 @@ function VenirPage() {
           au stade nordique de Prémanon, dans le massif du Jura — à la frontière franco-suisse.
         </p>
       </section>
+
+      <window.PagePhoto eager src="photos/stade-coupe-du-monde-janvier-2023"
+        alt="Le stade des Tuffes sous la neige, avec l'arche de départ et le pas de tir, entouré de forêt"
+        caption="Le stade des Tuffes pendant la Coupe du monde de ski de fond, janvier 2023." />
 
       <section className="section">
         <div className="section-head">
@@ -126,7 +134,7 @@ function VenirPage() {
           />
           <div style={{ padding: '12px 16px', borderTop: '1px solid var(--line-soft)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12, fontFamily: 'var(--cond)', fontSize: 12, letterSpacing: '0.12em', textTransform: 'uppercase', color: 'var(--muted)' }}>
             <span>Calculer un itinéraire :</span>
-            <a href="https://www.google.com/maps/dir/?api=1&destination=Stade+Nordique+des+Tuffes,+730+Route+des+Tremplins,+39220+Pr%C3%A9manon" target="_blank" rel="noopener" style={{ color: 'var(--accent)', borderBottom: '1px solid var(--accent)', paddingBottom: 2, fontWeight: 600 }}>Ouvrir dans Google Maps →</a>
+            <a href="https://www.google.com/maps/dir/?api=1&destination=Stade+Nordique+des+Tuffes,+730+Route+des+Tremplins,+39220+Pr%C3%A9manon" target="_blank" rel="noopener" className="map-link">Ouvrir dans Google Maps →</a>
           </div>
         </div>
       </section>
@@ -231,7 +239,11 @@ function VenirPage() {
         </ul>
       </section>
 
-      <section className="section" style={{ paddingTop: 0 }}>
+      <window.PagePhoto src="photos/public-falaise-mars-2026"
+        alt="Des centaines de spectateurs massés sur la falaise et les passerelles au-dessus de la piste"
+        caption="Le public au-dessus du stade un jour de course, mars 2026." />
+
+      <section className="section">
         <div className="section-head">
           <div>
             <div className="section-eyebrow">Foire aux questions</div>
@@ -243,6 +255,7 @@ function VenirPage() {
         </ul>
       </section>
 
+      </main>
       <window.Footer />
     </>
   );

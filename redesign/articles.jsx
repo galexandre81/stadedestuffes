@@ -41,12 +41,11 @@ function ArticleCard({ a }) {
 function ArticlesPage() {
   const [, forceRender] = React.useReducer(x => x + 1, 0);
   React.useEffect(() => {
+    // L'écoute reste en place : « Réessayer » relance un chargement plus tard.
     const handler = () => forceRender();
-    if (window.STT_LOADING) {
-      window.addEventListener('stt-data-ready', handler);
-      return () => window.removeEventListener('stt-data-ready', handler);
-    }
+    window.addEventListener('stt-data-ready', handler);
     forceRender();
+    return () => window.removeEventListener('stt-data-ready', handler);
   }, []);
 
   const articles = window.STT_ARTICLES || [];
@@ -70,8 +69,10 @@ function ArticlesPage() {
 
   return (
     <>
+      <window.SkipLink />
       <window.Disclaimer />
       <window.Nav active="articles" />
+      <main id="contenu" tabIndex={-1}>
 
       <section className="page-hero">
         <div className="page-hero-eyebrow">Actualités · Veille presse</div>
@@ -83,18 +84,22 @@ function ArticlesPage() {
         </p>
       </section>
 
+      <window.PagePhoto eager src="photos/jour-de-course-mars-2026"
+        alt="Un drapeau français au premier plan, le stade et la foule le long de la piste"
+        caption="Jour de course aux Tuffes, mars 2026." />
+
       <section className="section">
         <div className="filters">
           {DISCIPLINES.map(d => (
-            <button key={d.key} className={'filter-btn' + (discipline === d.key ? ' active' : '')} onClick={() => setDiscipline(d.key)}>{d.label}</button>
+            <button key={d.key} type="button" className={'filter-btn' + (discipline === d.key ? ' active' : '')} aria-pressed={discipline === d.key} onClick={() => setDiscipline(d.key)}>{d.label}</button>
           ))}
-          <button className={'filter-btn' + (tuffesOnly ? ' active' : '')} onClick={() => setTuffesOnly(t => !t)}>Tuffes uniquement</button>
+          <button type="button" className={'filter-btn' + (tuffesOnly ? ' active' : '')} aria-pressed={tuffesOnly} onClick={() => setTuffesOnly(t => !t)}>Tuffes uniquement</button>
         </div>
 
         {sources.length > 2 && (
           <div className="filters" style={{ marginBottom: 32 }}>
             {sources.map(s => (
-              <button key={s} className={'filter-btn' + (source === s ? ' active' : '')} onClick={() => setSource(s)}>
+              <button key={s} type="button" className={'filter-btn' + (source === s ? ' active' : '')} aria-pressed={source === s} onClick={() => setSource(s)}>
                 {s === 'all' ? 'Toutes sources' : s}
               </button>
             ))}
@@ -106,12 +111,27 @@ function ArticlesPage() {
         </div>
 
         {filtered.length === 0 && (
-          <div style={{ padding: '60px 0', textAlign: 'center', fontFamily: 'var(--sans)', color: 'var(--muted)', fontStyle: 'italic' }}>
-            Aucun article ne correspond à ces filtres.
+          <div className="events-empty" role="status">
+            {window.STT_LOADING ? (
+              <p>Chargement des articles…</p>
+            ) : window.STT_ERROR ? (
+              <>
+                <p>Les articles n'ont pas pu être chargés.</p>
+                <button type="button" className="filter-btn" onClick={() => window.sttReloadData && window.sttReloadData()}>Réessayer</button>
+              </>
+            ) : articles.length === 0 ? (
+              <p>Aucun article n'est publié pour le moment.</p>
+            ) : (
+              <>
+                <p>Aucun article ne correspond à ces filtres.</p>
+                <button type="button" className="filter-btn" onClick={() => { setDiscipline('all'); setTuffesOnly(false); setSource('all'); }}>Afficher tous les articles</button>
+              </>
+            )}
           </div>
         )}
       </section>
 
+      </main>
       <window.Footer />
     </>
   );
